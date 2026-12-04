@@ -1,0 +1,4 @@
+The Deck
+Licensed under the Apache License, Version 2.0 (see LICENSE).
+
+hooks/make-colors.js and hooks/make-colors.d.ts come from Anthropic's mod-writing guide in Claude Code, which has mods copy them in.

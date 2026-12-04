@@ -1,0 +1,13 @@
+{
+  "name": "on-deck",
+  "owner": {
+    "name": "Bob"
+  },
+  "plugins": [
+    {
+      "name": "on-deck",
+      "source": "./",
+      "description": "The Deck: a usage gauge above the prompt and a side pane with Calendar, On This Day, Word of the Day, Inspiration, Sky and a theme picker. Comes with the BOBAMP music player theme."
+    }
+  ]
+}
