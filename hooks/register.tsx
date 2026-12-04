@@ -1087,7 +1087,8 @@ const playerMenu = (ui: any, list: readonly DeckSlot[], now: string, isHeld: boo
           <Svg source={listRows(rows, isDeck ? now : `song-${song?.id ?? ''}`, isDeck)} alt={rows.map((one, row) => `${row + 1}. ${one.name}`).join(', ')} />
           <Box position="absolute" top={0} bottom={0} left={0} right={0} flexDirection="column" alignItems="stretch">
             {rows.map(one => (
-              <Box key={`row-${one.id}`} flexGrow={1} flexDirection="column" hover={{ backgroundColor: '#27e03c26' }}>
+              // A click area is never shorter than a line of text. In a narrow pane the rows are, so each one cuts its own off.
+              <Box key={`row-${one.id}`} flexGrow={1} flexShrink={1} minHeight={0} overflow="hidden" flexDirection="column" hover={{ backgroundColor: '#27e03c26' }}>
                 <Client key={`track-${one.id}`} module="./hit.tsx" flexGrow={1} />
               </Box>
             ))}
@@ -1550,7 +1551,7 @@ export const register: Register = on => {
     const { Svg } = $.ui.resolve(e)
     const layout = (await read($, isDeckOpen)) ? 'gaps' : 'edges'
     if (e.props.scene === JACKPOT) {
-      return <Svg isInteractive alt="Jackpot: the spectrum climbs, the word lights up, and a llama trots by" source={bobampScene(layout, true, await read($, win))} />
+      return <Svg isInteractive alt="Jackpot: the spectrum climbs, the word lights up, and a llama trots by" source={bobampScene(layout, layout === 'edges', await read($, win))} />
     }
     const look = isName(e.props.scene) ? LOOKS[e.props.scene] : undefined
 

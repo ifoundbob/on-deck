@@ -27,7 +27,7 @@ const dark = (scene: Name, tint: string, opacity: number): ThemeSetArgs => ({ ba
 export const LOOKS: Record<Name, Look> = {
   bobamp: {
     command: 'bobamp', title: 'BOBAMP', alt: 'A music player, equalizer and playlist beside a tall green and yellow spectrum',
-    sources: { edges: bobampScene(), gaps: bobampScene('gaps') },
+    sources: { edges: bobampScene(), gaps: bobampScene('gaps', false) },
     theme: { ...dark('bobamp', '#0e0e1a', 0.55), colors: BOBAMP_COLORS },
   },
   googie: {
