@@ -1,0 +1,10 @@
+{
+  "name": "on-deck-band",
+  "version": "1.15.0",
+  "description": "A band above the message box that matches the theme. On the Frozen Lake, snow falls behind the chat and piles up on the message box, crossed in shuffled rounds by a llama, a penguin, a fox, a skater, a reindeer, a sled, a snowplow, a skier and someone shoveling. On Googie Signs it becomes a desert at dusk with saguaros, a tumbleweed, a roadrunner, a coyote and a saucer. On Vegas it follows the hour: the desert by day, cruising the Strip at dusk, Fremont Street at night. On Code Rain the code piles up instead, in the rain's colour, crossed by a white rabbit and a black cat that walks by twice, while a terminal line types itself out now and then. /snow turns it on and off. On DECKAMP it is a player display: a little spectrum, the song playing on an LED marquee, and the llama trotting by. On the Ant Farm, a file of ants marches along the grass carrying leaves, stones, crumbs and sillier things, and winged ants fly up on a win. On Cutline, riders race along a strip of the arena pulling walls of light. On the Pâtisserie, a conveyor belt carries pink treats along, faster while Claude works, with a service bell that rings when it is your turn. On Pressed Paper, a strip of the same paper, with drifting light, leaves while Claude works and petals on a win. On Aurora Borealis, Ember Hearth, Semicolony and Sea Sparkle, a strip of the scene in its style and colour.",
+  "author": {
+    "name": "ifoundbob"
+  },
+  "license": "Apache-2.0",
+  "types": "./types/index.d.ts"
+}

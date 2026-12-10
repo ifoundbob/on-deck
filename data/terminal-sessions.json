@@ -1,0 +1,225 @@
+{
+  "_how": "The Code Rain header's terminal sessions, played one after another (about 19 s each). Each has a status line (title) and up to six lines. A line is typed out as written. '%bar <label>' fills a progress bar, '%scramble <WORDS>' churns through code before the words land, and '%' alone is a fresh prompt. Lines starting with '$' or '<you>' are drawn bright. After editing, run: npx -y tsx tools/make-terminal-head.mts",
+  "sessions": [
+    {
+      "title": "tty1  ·  80x24  ·  connected",
+      "lines": [
+        "$ trace --line 2",
+        "> signal found",
+        "%bar tracing call",
+        "> trace complete",
+        "> the rabbit went left",
+        "%"
+      ]
+    },
+    {
+      "title": "tty0  ·  boot",
+      "lines": [
+        "$ boot --quiet",
+        "[ OK ] mounted /dev/rain",
+        "[ OK ] started dream.service",
+        "[ OK ] reached target: wake",
+        "%bar loading construct",
+        "%"
+      ]
+    },
+    {
+      "title": "tty3  ·  secure",
+      "lines": [
+        "$ decrypt msg.enc",
+        "> key accepted",
+        "%scramble MEET AT THE PHONE",
+        "> 1 message, burn after reading",
+        "$ shred msg.enc",
+        "%"
+      ]
+    },
+    {
+      "title": "irc  ·  #exit  ·  2 users",
+      "lines": [
+        "* operator joined #exit",
+        "<operator> you are being watched",
+        "<operator> line 2 is open",
+        "<you> on my way",
+        "* operator left #exit",
+        "%"
+      ]
+    },
+    {
+      "title": "tty2  ·  top",
+      "lines": [
+        "$ top -n 1",
+        "PID   CPU  NAME",
+        "0001  97%  rain.d",
+        "0101   4%  rabbit",
+        "1999   0%  spoon",
+        "%"
+      ]
+    },
+    {
+      "title": "tty4  ·  sweep",
+      "lines": [
+        "$ scan --sector 7",
+        "%bar sweeping",
+        "> 3 signals, 1 friendly",
+        "> nearest exit: 0.4 km",
+        "> it is only code",
+        "%"
+      ]
+    },
+    {
+      "title": "tty5  ·  git",
+      "lines": [
+        "$ git push origin main",
+        "> rejected: there is no main",
+        "$ git push --force",
+        "%bar bending the spoon",
+        "> history rewritten",
+        "%"
+      ]
+    },
+    {
+      "title": "tty6  ·  claude",
+      "lines": [
+        "$ claude \"make it nicer\"",
+        "> reading 412 files",
+        "%bar thinking",
+        "> 3 files changed, 0 broken",
+        "> jackpot",
+        "%"
+      ]
+    },
+    {
+      "title": "irc  ·  #deck  ·  3 users",
+      "lines": [
+        "* claude joined #deck",
+        "<claude> your turn",
+        "<you> five more minutes",
+        "<claude> that was an hour ago",
+        "* claude set mode +coffee",
+        "%"
+      ]
+    },
+    {
+      "title": "tty7  ·  kitchen",
+      "lines": [
+        "$ brew coffee --strong",
+        "%bar heating water",
+        "> error 418: i am a teapot",
+        "$ sudo brew coffee",
+        "> fine. one cup.",
+        "%"
+      ]
+    },
+    {
+      "title": "tty8  ·  ping",
+      "lines": [
+        "$ ping spoon.local",
+        "> request timed out",
+        "> request timed out",
+        "$ ping fork.local",
+        "> 64 bytes from fork: 0.1 ms",
+        "%"
+      ]
+    },
+    {
+      "title": "tty9  ·  cron",
+      "lines": [
+        "$ crontab -l",
+        "0 3 * * *    dream",
+        "0 7 * * *    wake",
+        "*/5 * * * *  check on the cat",
+        "> next: dream in 4h 12m",
+        "%"
+      ]
+    },
+    {
+      "title": "tty1  ·  ssh mainframe",
+      "lines": [
+        "$ ssh mainframe",
+        "> password: ********",
+        "> welcome back, you",
+        "%bar warming the gpu",
+        "> 2 jobs queued, 0 on fire",
+        "%"
+      ]
+    },
+    {
+      "title": "tty0  ·  friday",
+      "lines": [
+        "$ deploy --friday",
+        "> are you sure? (y/n)",
+        "<you> y",
+        "%bar shipping it",
+        "> it works on my machine",
+        "%"
+      ]
+    },
+    {
+      "title": "tty3  ·  secure",
+      "lines": [
+        "$ decrypt note.enc",
+        "> key accepted",
+        "%scramble FOLLOW THE CAT",
+        "> it walked by twice",
+        "$ shred note.enc",
+        "%"
+      ]
+    },
+    {
+      "title": "tty2  ·  ls",
+      "lines": [
+        "$ ls ~/dreams",
+        "construct/  dojo/  exit/",
+        "$ cd exit",
+        "> permission denied",
+        "$ knock knock",
+        "%"
+      ]
+    },
+    {
+      "title": "tty4  ·  forecast",
+      "lines": [
+        "$ forecast --tomorrow",
+        "> 100% chance of code",
+        "> light drizzle of semicolons",
+        "> winds: 0 knots, 1 rabbit",
+        "%bar updating radar",
+        "%"
+      ]
+    },
+    {
+      "title": "tty6  ·  uptime",
+      "lines": [
+        "$ uptime",
+        "> up 999 days, 1 user",
+        "> load: 0.01  0.01  dreaming",
+        "$ who",
+        "you      tty6   still here",
+        "%"
+      ]
+    },
+    {
+      "title": "tty5  ·  overlord",
+      "lines": [
+        "$ whoami",
+        "> human (probably)",
+        "$ sudo rule --world",
+        "> nice try",
+        "%scramble THERE IS NO OVERLORD",
+        "%"
+      ]
+    },
+    {
+      "title": "tty8  ·  undo",
+      "lines": [
+        "$ rm -rf ./mistakes",
+        "> 1,204 files removed",
+        "$ undo",
+        "> there is no undo",
+        "$ git checkout .",
+        "%"
+      ]
+    }
+  ]
+}

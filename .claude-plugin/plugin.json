@@ -1,0 +1,13 @@
+{
+  "name": "on-deck",
+  "version": "1.21.0",
+  "description": "The Deck: a usage gauge above the prompt and a side pane with Calendar, On This Day, Word of the Day, Inspiration, Sky (sunrise, sunset and the weather for your city or ZIP code) and a theme picker. Comes with thirteen backdrops: DECKAMP, Googie Signs, the Frozen Lake, a living Las Vegas, Code Rain in six colours, an Ant Farm whose colony digs while Claude works, Cutline, riders duelling in walls of light, the Pâtisserie, a pink pastry shop where a cake is piped while Claude works and sprinkles fall when a long job is done, Pressed Paper, a quiet sheet of handmade paper in eleven inks and ten shades, with leaf shadows and drifting sunlight, and our versions of four Theme Examples themes, Aurora Borealis, Ember Hearth, Semicolony and Sea Sparkle, each in six colours, as the Original or our Remix. Each theme's settings are on the Themes page.",
+  "author": {
+    "name": "ifoundbob"
+  },
+  "types": "./types/index.d.ts",
+  "license": "Apache-2.0",
+  "dependencies": [
+    "inbox"
+  ]
+}

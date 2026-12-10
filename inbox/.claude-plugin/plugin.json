@@ -1,0 +1,10 @@
+{
+  "name": "inbox",
+  "version": "1.3.0",
+  "description": "A side pane of the Gmail threads that need you: checked every two minutes, sorted by a small model, with Open, Ask Claude, Read and Archive buttons. /inbox",
+  "types": "./types/index.d.ts",
+  "author": {
+    "name": "ifoundbob"
+  },
+  "license": "Apache-2.0"
+}

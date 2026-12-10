@@ -1,0 +1,12 @@
+The Deck
+Licensed under the Apache License, Version 2.0 (see LICENSE).
+
+hooks/make-colors.js and hooks/make-colors.d.ts come from Anthropic's mod-writing guide in Claude Code, which has mods copy them in.
+
+The themes follow the way Anthropic's Theme Examples plugin builds a theme (a backdrop scene, its shader, its fireworks), and the
+Deck works alongside it: https://github.com/anthropics/claude-plugins-official/tree/main/plugins/theme-examples (Apache License 2.0).
+
+Aurora Borealis, Ember Hearth, Semicolony and Sea Sparkle are our versions of the Aurora, Ember, Semicolony and Sea Sparkle
+themes of Theme Examples: hooks/aurora.ts, hooks/ember.ts, hooks/colony.ts, hooks/colony/, hooks/sparkle.ts and
+hooks/sparkle/ port their Original scenes (Semicolony's and Sea Sparkle's shaders and stills come from it) and add our
+Remixes and colours. Copyright Anthropic, PBC, under the Apache License 2.0 (a copy is in LICENSE.theme-examples); changed by us.
