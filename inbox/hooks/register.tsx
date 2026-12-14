@@ -196,6 +196,87 @@ const sort = async ($: any, t: Read): Promise<InboxLabel> => {
   return label
 }
 
+// ---- Shared file for other apps on this Mac ----
+// The Rain Desktop wallpaper's "needs me" and work-mail panels read ~/.claude/deck-cache/needs_me.json:
+// the threads and Slack messages that need you, plus counts. Written after each good check and each change to the
+// list, at most once per 30 s (a change inside the 30 s is kept by one trailing write), tmp file then mv. It is never
+// awaited by a check or a button, so a slow shell cannot hold either up. A failed check never calls it.
+// Gmail's own unread total for the inbox (the number Gmail shows), read after each good Gmail check; left out of the
+// file until it is known.
+let inboxUnread: number | undefined
+const readInboxUnread = async ($: any): Promise<void> => {
+  try {
+    const got = await gmail($, 'list_labels', {})
+    const inbox = (got.labels ?? []).find((l: any) => l.labelId === 'INBOX')
+    const n = Number(inbox?.threadsUnread)
+    if (inbox !== undefined && Number.isFinite(n)) inboxUnread = n
+  } catch {
+    // keep the last good number
+  }
+}
+
+let needsAt = 0
+let needsPending = false
+// One export runs at a time; a call made meanwhile runs once more after it.
+let isExporting = false
+let isExportAsked = false
+const exportNeeds = async ($: any, isDue = false): Promise<void> => {
+  if (isExporting) {
+    isExportAsked = true
+
+    return
+  }
+  isExporting = true
+  try {
+    const t = await $.clock.now()
+    const wait = needsAt + 30_000 - t
+    if (wait > 0 && !isDue) {
+      if (!needsPending) {
+        needsPending = true
+        // The trailing write is due when its timer fires, whatever the clock then says.
+        $.clock.after(wait, () => {
+          needsPending = false
+          void exportNeeds($, true)
+        })
+      }
+
+      return
+    }
+    needsAt = t
+    const list = (await read($, items)).filter(i => ATTENTION.includes(i.label))
+    const out = list.map(i => ({
+      id: i.id,
+      key: `${i.id}:${i.count}`,
+      source: i.source === 'slack' ? 'slack' : 'email',
+      from: i.from,
+      ...(i.source === 'slack' ? { channel: i.subject } : { subject: i.subject }),
+      snippet: short(i.snippet, 120),
+      at: i.date,
+      ...(i.url ? { url: i.url } : {}),
+    }))
+    const body = JSON.stringify({
+      items: out,
+      counts: {
+        email: out.filter(o => o.source === 'email').length,
+        slack: out.filter(o => o.source === 'slack').length,
+        ...(inboxUnread === undefined ? {} : { emailUnread: inboxUnread }),
+      },
+      updatedAt: new Date(t).toISOString(),
+    })
+    // The tmp name carries the shell's pid: sessions and the two checks may write at once.
+    const sh = 'mkdir -p ~/.claude/deck-cache && printf %s "$1" > ~/.claude/deck-cache/needs_me.json.tmp.$$ && mv ~/.claude/deck-cache/needs_me.json.tmp.$$ ~/.claude/deck-cache/needs_me.json'
+    await $.process.run(['sh', '-c', sh, 'sh', body], { timeoutMs: 5000 })
+  } catch {
+    // a reader shows the file's age; nothing to do here
+  } finally {
+    isExporting = false
+    if (isExportAsked) {
+      isExportAsked = false
+      void exportNeeds($)
+    }
+  }
+}
+
 const poll = async ($: any, isLoud: boolean): Promise<void> => {
   if (isPolling) return
   isPolling = true
@@ -245,6 +326,7 @@ const poll = async ($: any, isLoud: boolean): Promise<void> => {
       hidden: now.length - shown.length,
       ...(failed.length === 0 ? {} : { error: `${failed.length} thread${failed.length === 1 ? '' : 's'} could not be read: ${failed[0]}` }),
     }))
+    void readInboxUnread($).then(() => exportNeeds($))
     // One toast per new thread that needs you, across all open sessions.
     const unseen = fresh.filter(i => !toasted.includes(`${i.id}:${i.count}`))
     if (unseen.length > 0) {
@@ -397,6 +479,7 @@ const pollSlack = async ($: any, isLoud: boolean): Promise<void> => {
     await $.store.set(SLACK_SORTED, next)
     await update($, items, list => byDate([...list.filter(i => i.source !== 'slack'), ...now.filter(i => !muted.includes(`${i.id}:${i.count}`))]))
     await update($, slackStatus, () => ({ checkedAt: Date.now(), isChecking: false, hidden: 0 }))
+    void exportNeeds($)
     const unseen = fresh.filter(i => !toasted.includes(`${i.id}:${i.ts}`))
     if (unseen.length > 0) {
       await $.store.set('toasted', [...toasted, ...unseen.map(i => `${i.id}:${i.ts}`)].slice(-400))
@@ -427,10 +510,12 @@ const teach = async ($: any, item: InboxItem, isMine: boolean): Promise<void> =>
   const kept: Record<string, InboxItem> = ((await $.store.get(key)) as Record<string, InboxItem> | undefined) ?? {}
   await $.store.set(key, { ...kept, [item.id]: { ...item, label } })
   await update($, items, list => list.map(i => (i.fromEmail.toLowerCase() === sender && i.label !== 'automated' ? { ...i, label } : i)))
+  void exportNeeds($)
 }
 
 const drop = async ($: any, id: string): Promise<void> => {
   await update($, items, list => list.filter(i => i.id !== id))
+  void exportNeeds($)
 }
 
 const act = async ($: any, item: InboxItem, kind: 'read' | 'archive' | 'mute'): Promise<void> => {
@@ -479,6 +564,7 @@ const clearSlack = async ($: any): Promise<void> => {
   const muted: string[] = ((await $.store.get('muted')) as string[] | undefined) ?? []
   await $.store.set('muted', [...muted, ...list.map(i => `${i.id}:${i.count}`)].slice(-400))
   await update($, items, all => all.filter(i => i.source !== 'slack'))
+  void exportNeeds($)
 }
 
 // ---- Reading view ----

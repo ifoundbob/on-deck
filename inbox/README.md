@@ -36,3 +36,12 @@ and pills use the theme's colour names, so each of the Deck's themes repaints th
 
 **More** on a card opens the whole conversation inside it: the last six messages, oldest first, each in its own words
 (quoted history cut, Slack reactions left out). **Less** closes it. Opening one changes nothing in Gmail or Slack.
+
+## Shared file (1.4.0)
+
+After each check, and whenever you hide, archive or re-sort an item, the list of what needs you is written to
+`~/.claude/deck-cache/needs_me.json` on your own computer, so another app there (a desktop widget, say) can show it:
+`{ items: [{ id, key, source, from, subject | channel, snippet, at, url }], counts: { email, slack, emailUnread }, updatedAt }`.
+`emailUnread` is Gmail's own unread total for the inbox. At most one write per 30 seconds, with one trailing write so
+the last change is kept; a temporary file is renamed into place, so a reader never sees half a file. The write is never
+waited for, so it cannot slow a check or a button. A failed check leaves the file as it was. Nothing leaves the computer.

@@ -1600,6 +1600,39 @@ const pack = (m: {
   usd: m.cost?.usd,
 })
 
+// Shares the reading with other apps on this Mac (the Rain Desktop wallpaper's usage panel reads it):
+// ~/.claude/deck-cache/usage.json, shape = pack() + updatedAt. At most one write per 30 s, tmp file then mv.
+// Never awaited, so a slow shell cannot hold up a reply.
+let usageCachedAt = 0
+let usageWaiting: DeckUsage | null = null
+const cacheUsage = ($: any, u: DeckUsage): void => {
+  if (u.limits.length === 0) return // no reading yet: keep the last real one on disk
+  const t = Date.now()
+  if (t - usageCachedAt < 30_000) {
+    // A reading inside the 30 s is written when they are up, so the last one of a turn is not lost.
+    const isFirst = usageWaiting === null
+    usageWaiting = u
+    if (isFirst) {
+      $.clock.after(30_000 - (t - usageCachedAt) + 50, () => {
+        const last = usageWaiting
+        usageWaiting = null
+        if (last !== null) cacheUsage($, last)
+      })
+    }
+    return
+  }
+  usageCachedAt = t
+  usageWaiting = null
+  const body = JSON.stringify({ ...u, updatedAt: new Date(t).toISOString() })
+  // The tmp name carries the shell's pid: two sessions may write at once.
+  const sh = 'mkdir -p ~/.claude/deck-cache && printf %s "$1" > ~/.claude/deck-cache/usage.json.tmp.$$ && mv ~/.claude/deck-cache/usage.json.tmp.$$ ~/.claude/deck-cache/usage.json'
+  try {
+    void Promise.resolve($.process.run(['sh', '-c', sh, 'sh', body], { timeoutMs: 5000 })).catch(() => {})
+  } catch {
+    // no shell here: the gauge still works, only the shared file is skipped
+  }
+}
+
 const footer = (u: DeckUsage | null): string | undefined => {
   if (u === null) return undefined
   const parts = u.limits.map(l => `${label(l.kind)} ${bar(l.percentUsed)} ${Math.round(l.percentUsed)}%`)
@@ -2770,6 +2803,7 @@ export const register: Register = on => {
     try {
       const now = pack(await $.session.usage())
       await update($, usage, () => now)
+      cacheUsage($, now)
     } catch {
       // no reading yet: the first session.measure fills it
     }
@@ -3138,6 +3172,7 @@ export const register: Register = on => {
   on('session.measure', async ($, e, next) => {
     const now = pack(e)
     await update($, usage, () => now)
+    cacheUsage($, now)
     await paint($)
 
     return next(e)

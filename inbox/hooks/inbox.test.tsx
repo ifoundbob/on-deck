@@ -28,6 +28,7 @@ const stubs = (on: any, calls: string[], asked: string[], failing: Set<string>, 
     return { value: undefined }
   })
   on('clock.now', () => ({ value: Date.parse('2026-12-08T12:00:00Z') }))
+  on('clock.after', () => ({ value: undefined }))
   on('mcp.connect', (_: any, e: any) => ({ value: { isConnected: true, server: e.server } }))
   on('model.complete', (_: any, e: any) => {
     const p = String(e.prompt)
@@ -52,6 +53,31 @@ const stubs = (on: any, calls: string[], asked: string[], failing: Set<string>, 
 }
 
 const shown = async (ui: any, subject: string) => (await ui.find({ type: 'Text', text: subject })) !== undefined
+
+test('the threads that need you are shared in ~/.claude/deck-cache/needs_me.json, with counts', async ($, on) => {
+  const written: string[] = []
+  stubs(on, [], [], new Set(), {}, (e: any) => (e.tool === 'list_labels' ? { labels: [{ labelId: 'INBOX', threadsUnread: 12 }] } : undefined))
+  on('process.run', (_: any, e: any) => {
+    if (String(e.argv[2]).includes('deck-cache/needs_me.json')) written.push(String(e.argv[4]))
+    return { value: { exitCode: 0, stdout: '', stderr: '' } }
+  })
+  const ui = await $.ui.mount(PANE)
+  await ui.press({ key: 'refresh' })
+  // The Slack check ends first and writes; the Gmail check's change lands on the one trailing write.
+  for (let i = 0; i < 40 && written.length < 2; i++) await new Promise(r => setTimeout(r, 5))
+  expect(written.length).toBe(2)
+  const file = JSON.parse(written[1]!)
+  const subjects = file.items.map((i: any) => i.subject)
+  expect(subjects.includes('Budget sign-off')).toBe(true)
+  expect(subjects.includes('Campus newsletter')).toBe(false)
+  expect(file.items[0].key).toBe(`${file.items[0].id}:1`)
+  expect(file.items.every((i: any) => i.source === 'email' && i.snippet.length <= 120)).toBe(true)
+  expect(file.counts.email).toBe(file.items.length)
+  expect(file.counts.slack).toBe(0)
+  expect(file.counts.emailUnread).toBe(12)
+  expect(file.updatedAt).toBe('2026-12-08T12:00:00.000Z')
+  await ui.unmount()
+})
 
 test('strict sorting: CC without my name is fyi, CC naming me needs me, a failed sort shows and is retried', async ($, on) => {
   const calls: string[] = []
