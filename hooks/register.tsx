@@ -22,6 +22,7 @@ import { FROZEN_DAYCLOSED, FROZEN_DAYOPEN } from './frozen/still'
 import { CUTLINE_STILL } from './cutline'
 import { shopWindow } from './patisserie'
 import { INKS as PAPER_INKS, SHADES as PAPER_SHADES, chromeOf, paintOf, paperSheet } from './paper'
+import { tankCard, tankTile } from './reef/card'
 import { makeColors } from './make-colors.js'
 import { AURORA_PAINTS, AURORA_SOFT, auroraScene, auroraSoft, isAuroraColor, isAuroraStyle, isBallet } from './aurora'
 import type { AuroraColor, AuroraStyle } from './aurora'
@@ -35,7 +36,7 @@ import {
   SPARKLE_AMBER_COLORS, SPARKLE_CYAN_COLORS, SPARKLE_GREEN_COLORS, SPARKLE_ORIGINAL_COLORS, SPARKLE_PINK_COLORS, SPARKLE_VIOLET_COLORS,
 } from './colors'
 import { PATISSERIE_PROBLEMS } from './colors'
-import type { DeckPlaying, LiveSky, PaperSettings, PatisserieSettings, SphereShow, VegasHold, VegasPhase } from '../types'
+import type { DeckPlaying, LiveSky, PaperSettings, PatisserieSettings, ReefSettings, SphereShow, VegasHold, VegasPhase } from '../types'
 import type { DeckEvent, DeckLimit, DeckSlot, DeckUsage, DeckView } from '../types'
 
 // The Deck: a usage gauge above the prompt, and a side pane of daily pages. It also brings its own themes.
@@ -210,6 +211,49 @@ const setPastry = async ($: any, look: any): Promise<{ isDrawn: boolean; reason?
     return $.theme.set(look)
   }
 }
+// Reef Tank: a saltwater aquarium. It reads the shared moods (busy, pastryWait, pastryTrouble): bubbles while Claude works,
+// the fish at the glass when the next word is the person's, all of them low while a tool has failed. Food drops after a long
+// job or a win, and each helper at work brings three baby fish. Its settings are kept in the store as JSON.
+const REEF_DEFAULTS: ReefSettings = { light: 'clock', tap: true }
+const reefPrefs = atom({ plugin: 'on-deck', key: 'reefPrefs' } as const, REEF_DEFAULTS)
+const reefFed = atom({ plugin: 'on-deck', key: 'reefFed' } as const, 0)
+const reefHelpers = atom({ plugin: 'on-deck', key: 'reefHelpers' } as const, 0)
+const REEF_PREFS = 'reef-prefs'
+const REEF_FEED_MS = 12_000
+// the helpers at work now, by id
+const reefAtWork = new Set<string>()
+const REEF_LIGHTS = ['clock', 'day', 'dusk', 'night'] as const
+const REEF_HOURS = { day: 12, dusk: 17.8, night: 22 } as const
+const REEF_WORDS = { clock: 'By the clock', day: 'Always day', dusk: 'Always dusk', night: 'Always night' } as const
+const reefHour = (p: ReefSettings): number => (p.light === 'clock' ? clockHour() : REEF_HOURS[p.light])
+const isFeedingAt = (at: number, now: number): boolean => at > 0 && now - at < REEF_FEED_MS
+const loadReef = async ($: any): Promise<void> => {
+  const kept = await $.store.get(REEF_PREFS)
+  if (typeof kept === 'string') {
+    try {
+      const got = JSON.parse(kept) as Partial<ReefSettings>
+      const light = REEF_LIGHTS.find(one => one === got?.light) ?? 'clock'
+      await update($, reefPrefs, () => ({ light, tap: got?.tap !== false }))
+    } catch {
+      // a bad value: the defaults
+    }
+  }
+  if ((await read($, reefFed)) > 0) await update($, reefFed, () => 0)
+}
+const chooseReef = async ($: any, change: Partial<ReefSettings>): Promise<void> => {
+  const next = { ...(await read($, reefPrefs)), ...change }
+  await update($, reefPrefs, () => next)
+  await $.store.set(REEF_PREFS, JSON.stringify(next))
+}
+/** A pinch of food; one still falling is let finish. */
+const feedReef = async ($: any): Promise<void> => {
+  const at = Date.now()
+  if (isFeedingAt(await read($, reefFed), at)) return
+  await update($, reefFed, () => at)
+  $.clock.after(REEF_FEED_MS, async () => {
+    if ((await read($, reefFed)) === at) await update($, reefFed, () => 0)
+  })
+}
 // Pressed Paper: one ink, any of eleven in ten shades. It reads the shop's moods (the shared busy,
 // pastryWait and pastryTrouble, kept whatever the theme), and has petals of its own after a long job (paperParty).
 const PAPER_DEFAULTS: PaperSettings = { ink: 'pink', shade: 3, motion: 'gentle', band: 'on' }
@@ -358,6 +402,7 @@ const settleShow = async ($: any): Promise<void> => {
 }
 const isVegasOn = async ($: any): Promise<boolean> => (await chosen($)) === 'vegas' && !(await read($, hasOther))
 const isPastryOn = async ($: any): Promise<boolean> => (await chosen($)) === 'patisserie' && !(await read($, hasOther))
+const isReefOn = async ($: any): Promise<boolean> => (await chosen($)) === 'reef' && !(await read($, hasOther))
 const isPaperOn = async ($: any): Promise<boolean> => (await chosen($)) === 'paper' && !(await read($, hasOther))
 // The themes that draw their own fireworks: Vegas, Googie and the Frozen Lake.
 // Our versions of four Theme Examples themes (Apache-2.0): Aurora Borealis, Ember Hearth and Sea Sparkle each have a style,
@@ -1114,6 +1159,12 @@ const THEME_SETTINGS: Record<string, SettingRow[]> = {
     TOY,
     FIRE,
   ],
+  reef: [
+    { label: 'Light', options: [['Follow the clock', 'clock'], ['Day', 'day'], ['Dusk', 'dusk'], ['Night', 'night']] },
+    { label: 'Food', options: [['Feed the fish', 'feed']] },
+    { label: 'Tap the water to feed', options: [['On', 'tap on'], ['Off', 'tap off']] },
+    { label: 'Try', options: [['Busy', 'try busy'], ['Wait', 'try wait'], ['Trouble', 'try trouble'], ['Helpers', 'try helpers']] },
+  ],
   cutline: [TOY, { label: 'Show', options: [['Victory lap', 'fireworks']] }],
   borealis: [STYLE, COLOUR, FIRE],
   hearth: [STYLE, COLOUR, FIRE],
@@ -1319,6 +1370,7 @@ const loadSkin = async ($: any, id: string): Promise<Skin | undefined> => {
       // A terminal over the rain at the top of the pane, playing the sessions in data/terminal-sessions.json.
       if (ink !== undefined) skin.head = await $.fs.read(`${dir}/code-rain-head-${ink}.svg`)
       if (id === 'antfarm') skin.head = await $.fs.read(`${dir}/antfarm-head-${phase}.svg`)
+      if (id === 'reef') skin.head = await $.fs.read(`${dir}/reef-head.svg`)
       if (id === 'cutline') skin.head = await $.fs.read(`${dir}/cutline-head.svg`)
       if (id === 'patisserie') skin.head = await $.fs.read(`${dir}/patisserie-head.svg`)
     } catch {
@@ -1349,6 +1401,9 @@ const rainEdge = (w: number, h: number, rx: number): string => {
   return `<g fill="none"><rect x="2" y="2" width="${w - 4}" height="${h - 4}" rx="${rx}" stroke="${code}" stroke-width="6" stroke-opacity=".1"/>` +
     `<rect x="2" y="2" width="${w - 4}" height="${h - 4}" rx="${rx}" stroke="${code}" stroke-width="1.3" stroke-opacity=".7"/></g>`
 }
+// On the Reef Tank each card is a pane of aquarium glass, a bright lip along its top.
+const reefEdge = (w: number, h: number, rx: number): string =>
+  `<g fill="none"><rect x="1" y="1" width="${w - 2}" height="${h - 2}" rx="${rx}" stroke="#7fd4ee" stroke-opacity=".5" stroke-width="1.5"/><path d="M${rx + 4} 2.5H${w - rx - 4}" stroke="#e6fbff" stroke-opacity=".75" stroke-width="2" stroke-linecap="round"/></g>`
 const PINK_CARDS = ['#6b2546', '#5e1f3c', '#72294f', '#5a2142', '#663050']
 const glass = (source: string, isThemed: boolean, isLight = skinOf.skin?.isLight === true): string =>
   isThemed && skinOf.id === 'deckamp'
@@ -1361,9 +1416,10 @@ const glass = (source: string, isThemed: boolean, isLight = skinOf.skin?.isLight
           const isRemixed = isRemix(skinOf.id)
           const isPinkSoft = skinOf.key.endsWith('-soft-pink')
           const cards = isPaper ? paperCards : isSemi ? (SEMI_CARDS[remixInk] ?? PINK_CARDS) : PINK_CARDS
-          const tone = (isPink || isPaper || isSemi || isPinkSoft) && fill.startsWith('#') ? (cards[[...fill].reduce((n, c) => n + c.charCodeAt(0), 0) % cards.length] ?? fill) : skinOf.id === 'code-rain' ? rainCard().back : fill
+          const tone = (isPink || isPaper || isSemi || isPinkSoft) && fill.startsWith('#') ? (cards[[...fill].reduce((n, c) => n + c.charCodeAt(0), 0) % cards.length] ?? fill) : skinOf.id === 'code-rain' ? rainCard().back : skinOf.id === 'reef' ? '#08202f' : fill
           const card = `<rect width="${w}" height="${h}" rx="${rx}" fill="${tone}" fill-opacity="${isLight ? 0.94 : 0.86}"`
           if (skinOf.id === 'code-rain' && end !== undefined && end !== '>') return `${card}/>${rainEdge(Number(w), Number(h), Number(rx))}`
+          if (skinOf.id === 'reef' && end !== undefined && end !== '>') return `${card}/>${reefEdge(Number(w), Number(h), Number(rx))}`
           if (isRemixed && end !== undefined && end !== '>') return `${card}/>${remixEdge(Number(w), Number(h), Number(rx))}`
           if (isPaper && end !== undefined && end !== '>') return `${card}/>${paperEdge(Number(w), Number(h), Number(rx))}`
           return isPink && end !== undefined && end !== '>' ? `${card}/>${pipedEdge(Number(w), Number(h), Number(rx))}` : `${card}${end ?? ''}`
@@ -2072,7 +2128,8 @@ const drawPage = async ($: any, e: any, isThemed: boolean): Promise<any> => {
   const wantAt = list.findIndex(one => one.kind === want)
   const at = wantAt >= 0 ? wantAt : rotAt
   const s = list[at]
-  const special = want === 'themes' || (want === 'scene' && isThemed) ? want : ''
+  const isReef = (await read($, themeNow)) === 'reef'
+  const special = want === 'themes' || (want === 'tank' && isReef) || (want === 'scene' && isThemed) ? want : ''
   if (s === undefined) return <Text dimColor>Nothing to show.</Text>
   // each; the page being shown is bold and not a link.
   const ROWS: DeckSlot['kind'][][] = [
@@ -2101,13 +2158,46 @@ const drawPage = async ($: any, e: any, isThemed: boolean): Promise<any> => {
       {Svg === undefined ? null : <Svg source={hairline} alt="divider" width={220} height={3} />}
       {tabRow(ROWS[1] ?? [], 1)}
       <Box flexDirection="row" justifyContent="center">
-        <Markdown key="tabs-themes" text={[['themes', '🎨 Themes'], ...(isThemed ? [['scene', '🌃 Just the scene']] : [])].map(([k, label]) => (special === k ? `**${label}**` : `[${label}](https://deck.local/tab/${k})`)).join('  ·  ')} onLinkPress={go} />
+        <Markdown key="tabs-themes" text={[['themes', '🎨 Themes'], ...(isReef ? [['tank', '🐠 Tank']] : []), ...(isThemed ? [['scene', '🌃 Just the scene']] : [])].map(([k, label]) => (special === k ? `**${label}**` : `[${label}](https://deck.local/tab/${k})`)).join('  ·  ')} onLinkPress={go} />
       </Box>
     </Box>
   )
   const isPlayer = isThemed && skinOf.id === 'deckamp' && 'Client' in ui
   // The player's menu stands alone: no Plain menu link, to give its line back.
   const tabs = !isPlayer ? plainTabs : playerMenu(ui, list, special === '' ? s.kind : special, want !== '', words => void searchMusic($, words))
+  // Reef Tank: who lives there and what they are up to, and the tank's controls
+  if (special === 'tank' && Svg !== undefined) {
+    const p = await read($, reefPrefs)
+    const isFeeding = isFeedingAt(await read($, reefFed), Date.now())
+    const at = reefHour(p)
+    const card = tankCard({
+      isBusy: (await read($, busy)) > 0,
+      isWaiting: (await read($, pastryWait)) > 0,
+      isTrouble: (await read($, pastryTrouble)) > 0,
+      isFeeding,
+      isNight: at < 6.6 || at > 18.4,
+      helpers: await read($, reefHelpers),
+    })
+    const { Button } = ui as any
+    const row = (name: string, label: string, source: string, onPress: () => void) =>
+      Button === undefined ? null : (
+        <Button key={`tank-${name}`} plain label={label} onPress={onPress}>
+          <Svg source={source} alt={label} width={340} />
+        </Button>
+      )
+    const after = REEF_LIGHTS[(REEF_LIGHTS.indexOf(p.light) + 1) % REEF_LIGHTS.length] ?? 'clock'
+    return (
+      <Box flexDirection="column" padding={2} rowGap={2}>
+        {tabs}
+        <Svg source={card.source} alt={card.alt} width={340} />
+        <Box flexDirection="column">
+          {row('feed', 'Feed the fish', tankTile('feed', 'Feed the fish', isFeeding ? 'dinner is served' : '', isFeeding), () => void feedReef($))}
+          {row('light', `Tank light: ${REEF_WORDS[p.light]}. Press for the next`, tankTile('light', 'Tank light', REEF_WORDS[p.light], p.light !== 'clock'), () => void chooseReef($, { light: after }))}
+          {row('tap', `Tap the water to feed: ${p.tap ? 'on' : 'off'}`, tankTile('tap', 'Tap the water to feed', p.tap ? 'On' : 'Off', false), () => void chooseReef($, { tap: !p.tap }))}
+        </Box>
+      </Box>
+    )
+  }
   if (special === 'scene') {
     return (
       <Box flexDirection="column" padding={2}>
@@ -2671,7 +2761,46 @@ const run_fireworks = async ($: any, e: { args: string }): Promise<{ text: strin
     await petals($)
     return { text: 'Confetti and petals!' }
   }
+  if (await isReefOn($)) {
+    await feedReef($)
+    return { text: 'Dinner time!' }
+  }
   return undefined
+}
+
+const run_reef = async ($: any, e: { args: string }): Promise<any> => {
+  const [first, second] = e.args.trim().toLowerCase().split(/\s+/)
+  if (first === 'clock' || first === 'day' || first === 'dusk' || first === 'night') {
+    await chooseReef($, { light: first })
+    return { text: first === 'clock' ? 'The tank light follows the clock.' : `The tank light is held at ${first}. /reef clock follows the clock again.` }
+  }
+  if (first === 'tap' && (second === 'on' || second === 'off')) {
+    await chooseReef($, { tap: second === 'on' })
+    return { text: second === 'on' ? 'Tap the water to feed the fish.' : 'Tapping the water does nothing now.' }
+  }
+  if (first === 'feed' || first === 'try') {
+    if (first === 'try' && second !== 'busy' && second !== 'wait' && second !== 'trouble' && second !== 'helpers') return { text: 'Try busy, wait, trouble or helpers.' }
+    const up = (await isReefOn($)) ? undefined : await answer($, 'reef', '')
+    const note = up === undefined || up.text === 'Reef Tank is on.' ? '' : ` ${up.text}`
+    if (first === 'feed') {
+      await feedReef($)
+      return { text: `Dinner time.${note}` }
+    }
+    // a try stands alone: the mood the session is really in comes back with the next turn
+    await update($, busy, () => (second === 'busy' ? 1 : 0))
+    await update($, pastryWait, () => (second === 'wait' ? Date.now() : 0))
+    await update($, pastryTrouble, () => (second === 'trouble' ? 1 : 0))
+    if (second === 'helpers') await update($, reefHelpers, () => 2)
+    $.clock.after(30_000, async () => {
+      if (second === 'busy') await update($, busy, () => 0)
+      if (second === 'wait') await update($, pastryWait, () => 0)
+      if (second === 'trouble') await update($, pastryTrouble, () => 0)
+      if (second === 'helpers') await update($, reefHelpers, () => Math.min(reefAtWork.size, 4))
+    })
+    const what = second === 'busy' ? 'Bubbles.' : second === 'wait' ? 'Here they come to the glass.' : second === 'trouble' ? 'They go low and keep still.' : 'Six baby fish join the school.'
+    return { text: `${what} (30 seconds)${note}` }
+  }
+  return answer($, 'reef', e.args)
 }
 
 const run_cutline = async ($: any, e: { args: string }): Promise<any> => {
@@ -2732,6 +2861,7 @@ const runOwn = async ($: any, command: string, args: string): Promise<{ text?: s
   if (command === 'antfarm') return run_antfarm($, { args })
   if (command === 'patisserie') return run_patisserie($, { args })
   if (command === 'paper') return run_paper($, { args })
+  if (command === 'reef') return run_reef($, { args })
   if (command === 'cutline') return run_cutline($, { args })
   if (command === 'googie') return run_googie($, { args })
   if (command === 'vegas') return run_vegas($, { args })
@@ -2766,17 +2896,18 @@ export const register: Register = on => {
       name: 'deck',
       description: 'Opens the Deck. Also: /deck home <city>, refresh, shuffle, next, strip, off; diag checks why a theme shows nothing.',
     })
-    for (const look of Object.values(LOOKS).filter(one => !['vegas', 'frozen', 'googie', 'code-rain', 'deckamp', 'antfarm', 'cutline', 'patisserie', 'paper', 'aurora', 'ember', 'semicolony', 'sparkle'].includes(one.command))) await reg($, { name: look.command, description: `${look.title} behind the chat. Add "off" to turn it off.` })
+    for (const look of Object.values(LOOKS).filter(one => !['vegas', 'frozen', 'googie', 'code-rain', 'deckamp', 'antfarm', 'cutline', 'reef', 'patisserie', 'paper', 'aurora', 'ember', 'semicolony', 'sparkle'].includes(one.command))) await reg($, { name: look.command, description: `${look.title} behind the chat. Add "off" to turn it off.` })
     await reg($, { name: 'deckamp', description: 'DECKAMP: an old-school player spectrum behind the chat that keeps the tempo of the song playing, and the Deck as the player. Also: a skin (classic, sunset, glacier, ember); off.', argumentHint: '[classic|sunset|glacier|ember|off]' })
     await reg($, { name: 'aurora', description: 'Aurora Borealis behind the chat: northern lights, brighter while Claude works, a falling star when it is your turn. Also: original or remix; a colour (classic, pink, violet, cyan, amber, green); fireworks; off.', argumentHint: '[original|remix|classic|pink|violet|cyan|amber|green|fireworks|off]' })
     await reg($, { name: 'ember', description: 'Ember Hearth behind the chat: Original, a warm glow with embers rising, or Remix, a fireplace with a sleeping cat. Also: original or remix; a colour (classic, pink, violet, cyan, amber, green); fireworks; off.', argumentHint: '[original|remix|classic|pink|violet|cyan|amber|green|fireworks|off]' })
     await reg($, { name: 'semicolony', description: 'Semicolony behind the chat: a specimen sheet where code punctuation lives as small creatures, in focus under a loupe at your pointer. Also: a colour (classic, pink, violet, cyan, amber, green); fireworks; off.', argumentHint: '[classic|pink|violet|cyan|amber|green|fireworks|off]' })
     await reg($, { name: 'sparkle', description: 'Sea Sparkle behind the chat: Original, a linocut night sea whose plankton glows where your pointer stirs it, or Remix, a moonlit cove. Also: original or remix; a colour (classic, pink, violet, cyan, amber, green); fireworks; off.', argumentHint: '[original|remix|classic|pink|violet|cyan|amber|green|fireworks|off]' })
-    await reg($, { name: 'fireworks', description: 'The win show for the theme that is on: fireworks, sprinkles on the Pâtisserie, petals on Pressed Paper, the jackpot on DECKAMP.' })
+    await reg($, { name: 'fireworks', description: 'The win show for the theme that is on: fireworks, sprinkles on the Pâtisserie, petals on Pressed Paper, food on the Reef Tank, the jackpot on DECKAMP.' })
     await reg($, { name: 'jackpot', description: 'The DECKAMP jackpot show. Add what was won.' })
     await reg($, { name: 'code-rain', description: 'Code Rain behind the chat. Also: a colour (green, red, cyan, amber, violet, pink); a pace (calm, steady, urgent); columns (thin, narrow, medium, wide); toy on or off; fireworks; off.', argumentHint: '[green|red|cyan|amber|violet|calm|steady|urgent|toy off|fireworks|off]' })
     await reg($, { name: 'frozen', description: 'The Frozen Lake behind the chat. Also: dawn, day, dusk, night or auto; toy on or off; fireworks; off.', argumentHint: '[dawn|day|dusk|night|auto|toy off|fireworks|off]' })
     await reg($, { name: 'antfarm', description: 'The Ant Farm behind the chat: the colony digs new tunnels in real time, faster while Claude works, and a queen lays eggs as the day goes on. A new colony each day. Also: new; dawn, day, dusk, night or auto; weather clear, cloudy, rain, storm or live; toy on or off; fireworks; off.', argumentHint: '[new|dawn|day|dusk|night|auto|weather storm|toy off|fireworks|off]' })
+    await reg($, { name: 'reef', description: 'Reef Tank behind the chat: a living saltwater aquarium. Bubbles rise while Claude works, the fish come to the glass when it is your turn, and food drops when a long job is done. Also: feed; clock, day, dusk or night; tap on or off; try busy, wait, trouble or helpers; off.', argumentHint: '[feed|clock|day|dusk|night|tap off|try wait|off]' })
     await reg($, { name: 'cutline', description: 'Cutline behind the chat: riders duel on an arena seen from overhead, each pulling a wall of light; faster, and more of them, while Claude works. Also: toy on or off; fireworks (a victory lap); off.', argumentHint: '[toy off|fireworks|off]' })
     await reg($, { name: 'paper', description: 'Pressed Paper: a quiet one-colour theme, a sheet of handmade paper with leaf shadows and drifting sunlight. Also: an ink (red, orange, gold, green, teal, blue, violet, pink, sage, slate, sand) and a shade 1 (soft) to 10 (rich), e.g. /paper blue 6; still or gentle; strip on or off; try busy|wait|trouble|party; off.', argumentHint: '[ink] [1-10]|still|gentle|strip on|off|try …|off' })
     await reg($, { name: 'patisserie', description: 'Pâtisserie: a pink pastry shop behind the chat. A cake is piped while Claude works, the cloche lifts when it is your turn, the top macaron wobbles while a tool fails, and sprinkles fall when a long job is done; a belt of pink treats runs above the message box. Also: clock, day or night; sprinkles off, gentle or lively; belt on or off; try busy, wait, trouble or party; off.', argumentHint: '[clock|day|night|sprinkles gentle|belt off|try party|off]' })
@@ -2788,6 +2919,7 @@ export const register: Register = on => {
     await loadFarm($)
     await loadPastry($)
     await loadPaper($)
+    await loadReef($)
     await loadRemix($)
     await loadRain($)
     await loadAmp($)
@@ -2868,7 +3000,7 @@ export const register: Register = on => {
         </Box>
         {skin.head === undefined ? null : (
           <Box flexShrink={0}>
-            <Svg source={skin.head} alt={skinOf.id === 'patisserie' ? 'The Deck on a pastry shop’s plaque under a striped awning' : skinOf.id === 'paper' ? 'The Deck on a label of handmade paper, a pressed sprig in its corner' : isRemix(skinOf.id) ? `The Deck's header over ${LOOKS[skinOf.id].title}` : 'A terminal typing to itself over the code rain'} />
+            <Svg source={skin.head} alt={skinOf.id === 'patisserie' ? 'The Deck on a pastry shop’s plaque under a striped awning' : skinOf.id === 'paper' ? 'The Deck on a label of handmade paper, a pressed sprig in its corner' : skinOf.id === 'reef' ? 'A little aquarium set into the cabinet, under its lamp' : isRemix(skinOf.id) ? `The Deck's header over ${LOOKS[skinOf.id].title}` : 'A terminal typing to itself over the code rain'} />
           </Box>
         )}
         <Box flexDirection="column" flexShrink={0}>
@@ -2901,9 +3033,10 @@ export const register: Register = on => {
       return { value: { isDrawn: true, requestId: 'backdrop' } }
     }
     // Over the Pâtisserie they are a shower of sprinkles instead, and the clear that ends the show leaves the shop standing.
-    if ((scene === 'fireworks-night' || scene.includes('--fireworks-')) && ((await isPastryOn($)) || (await isPaperOn($)))) {
+    if ((scene === 'fireworks-night' || scene.includes('--fireworks-')) && ((await isPastryOn($)) || (await isPaperOn($)) || (await isReefOn($)))) {
       keepUntil = Date.now() + 15_000
       if (await isPaperOn($)) await petals($)
+      else if (await isReefOn($)) await feedReef($)
       else await sprinkle($)
 
       return { value: { isDrawn: true, requestId: 'backdrop' } }
@@ -2915,7 +3048,7 @@ export const register: Register = on => {
   // A fireworks show ends by clearing the theme, whichever mod set it: the chosen theme comes back after it.
   // A clear answered 'kept' (the end of a show caught over a theme, here or by another mod) cleared nothing: the look stands.
   on('theme.clear', async ($, e, next) => {
-    if (Date.now() < keepUntil && ((await isPastryOn($)) || (await isPaperOn($)))) {
+    if (Date.now() < keepUntil && ((await isPastryOn($)) || (await isPaperOn($)) || (await isReefOn($)))) {
       keepUntil = 0
 
       return { value: { isDrawn: true, requestId: 'kept' } }
@@ -3019,6 +3152,25 @@ export const register: Register = on => {
       })
       return <Svg isInteractive alt={shop.alt} source={shop.svg} />
     }
+    // Reef Tank: the fish steer themselves on the GPU over the painted reef; where no shader plays, the reef at rest.
+    if (e.props.scene === 'reef' && Shader !== undefined) {
+      await read($, clockAt) // read so the light moves on with the clock
+      const p = await read($, reefPrefs)
+      const knobs = {
+        busy: (await read($, busy)) > 0 ? 1 : 0,
+        wait: (await read($, pastryWait)) > 0 ? 1 : 0,
+        trouble: (await read($, pastryTrouble)) > 0 ? 1 : 0,
+        feed: isFeedingAt(await read($, reefFed), Date.now()) ? 1 : 0,
+        helpers: await read($, reefHelpers),
+        day: Math.min(1, Math.max(0, reefHour(p) / 24)),
+        tap: p.tap ? 1 : 0,
+      }
+      return (
+        <Shader module="./reef/scene.ts" values={knobs}>
+          <Svg isInteractive alt={LOOKS.reef.alt} source={LOOKS.reef.sources.edges} />
+        </Shader>
+      )
+    }
     // Cutline: the riders duel on the GPU over the empty arena; where no shader plays, the arena's own two-rider loop.
     if (e.props.scene === 'cutline' && Shader !== undefined) {
       return (
@@ -3084,6 +3236,9 @@ export const register: Register = on => {
       failToken += 1
       await update($, pastryWait, () => 0)
       await update($, pastryTrouble, () => 0)
+    } else if (!reefAtWork.has(e.agentId)) {
+      reefAtWork.add(e.agentId)
+      await update($, reefHelpers, () => Math.min(reefAtWork.size, 4))
     }
     return next(e)
   })
@@ -3105,6 +3260,7 @@ export const register: Register = on => {
   })
   on('command.run', { command: 'patisserie' }, ($, e) => quick($, run_patisserie($, e), 'patisserie', e.args))
   on('command.run', { command: 'paper' }, ($, e) => quick($, run_paper($, e), 'paper', e.args))
+  on('command.run', { command: 'reef' }, ($, e) => quick($, run_reef($, e), 'reef', e.args))
   on('command.run', { command: 'cutline' }, ($, e) => quick($, run_cutline($, e), 'cutline', e.args))
   on('command.run', { command: 'googie' }, ($, e) => quick($, run_googie($, e), 'googie', e.args))
   on('command.run', { command: 'vegas' }, ($, e) => quick($, run_vegas($, e), 'vegas', e.args))
@@ -3150,7 +3306,10 @@ export const register: Register = on => {
         })
         if (turnAt > 0 && Date.now() - turnAt >= LONG_TURN_MS && (await isPastryOn($))) await sprinkle($)
         if (turnAt > 0 && Date.now() - turnAt >= LONG_TURN_MS && (await isPaperOn($))) await petals($)
+        if (turnAt > 0 && Date.now() - turnAt >= LONG_TURN_MS && (await isReefOn($))) await feedReef($)
       }
+    } else if (reefAtWork.delete(e.agentId)) {
+      await update($, reefHelpers, () => Math.min(reefAtWork.size, 4))
     }
     const won = e.agentId === undefined && !e.isAborted ? WON.exec(e.answer) : null
     if (!isClearDue && won === null) return done
@@ -3163,6 +3322,7 @@ export const register: Register = on => {
       if (await isShadedOn($)) await fireworksShow($)
       else if (await isPastryOn($)) await sprinkle($)
       else if (await isPaperOn($)) await petals($)
+      else if (await isReefOn($)) await feedReef($)
       else if (known.has('fireworks')) await $.command.run({ command: 'fireworks', args: '' })
     }
 

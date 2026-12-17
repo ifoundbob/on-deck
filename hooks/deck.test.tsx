@@ -361,6 +361,79 @@ test('the Pâtisserie goes on with its styles, keeps its settings, and throws sp
   expect(stored.look).toBe('patisserie')
 })
 
+test('the Reef Tank goes on, answers the session, keeps its light, and has its own Tank page', async ($, on) => {
+  const state: Record<string, unknown> = { slots: [SLOT] }
+  const stored: Record<string, unknown> = {}
+  on('state.get', (_, e) => ({ value: { value: state[e.key], version: e.key in state ? 1 : 0 } }))
+  on('state.set', (_, e) => {
+    state[e.key] = e.value
+    return { value: { isSet: true, version: 2 } }
+  })
+  on('store.get', (_, e) => ({ value: stored[e.key] }))
+  on('store.set', (_, e) => {
+    stored[e.key] = e.value
+    return { value: undefined }
+  })
+  on('fs.read', (_, e) => ({ value: e.path.endsWith('.json') ? '{"reef":"#0c2734"}' : `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1"><desc>${e.path.split('/').pop()}</desc></svg>` }) as never)
+  on('ui.panes', () => ({ value: [] }))
+  on('command.list', () => ({ value: [] }))
+  on('turn.start', (_, e) => ({ turnId: e.turnId }) as never)
+  on('turn.complete', () => ({ text: '' }) as never)
+  on('clock.after', () => new Promise<never>(() => {}))
+  let scene = ''
+  on('theme.set', (_, e) => {
+    scene = e.backdrop !== undefined && 'scene' in e.backdrop ? String(e.backdrop.scene) : ''
+    return { value: { isDrawn: true, requestId: 'backdrop' } }
+  })
+  const run = (args: string) => $.command.run({ origin: { kind: 'composer' }, presentation: { isFullscreen: false, columns: 80 }, command: 'reef', args } as never)
+  const knobs = async (): Promise<Record<string, number>> => {
+    const tank = await $.ui.mount({ plugin: 'on-deck', component: 'Backdrop', requestId: 'backdrop', surface: 'desktop', props: { plugin: 'on-deck', scene: 'reef', glass: false } } as never)
+    const values = ((await tank.find({ type: 'Shader' } as never)) as any).props.values
+    const still = (await tank.findAll({ type: 'Svg' })).map(one => String(one.props.source)).join('')
+    await tank.unmount()
+    expect(still.length > 100_000 && still.length < 131_072).toBe(true)
+    expect(/<image|href=/.test(still)).toBe(false)
+    return values
+  }
+
+  await run('')
+  expect(stored.look).toBe('reef')
+  expect(scene).toBe('reef')
+  await run('night')
+  await run('tap off')
+  expect(JSON.parse(String(stored['reef-prefs']))).toEqual({ light: 'night', tap: false })
+  let k = await knobs()
+  expect(Math.abs((k.day ?? 0) - 22 / 24) < 0.001).toBe(true)
+  expect([k.tap, k.feed, k.busy, k.wait]).toEqual([0, 0, 0, 0])
+
+  // Claude works, a helper joins and leaves, then the next word is the person's
+  await $.turn.start({ turnId: 't1' } as never)
+  await $.turn.start({ turnId: 't2', agentId: 'a1' } as never)
+  k = await knobs()
+  expect([k.busy, k.helpers]).toEqual([1, 1])
+  await $.turn.complete({ turnId: 't2', answer: 'done', agentId: 'a1' } as never)
+  await $.turn.complete({ answer: 'done' } as never)
+  k = await knobs()
+  expect([k.busy, k.helpers, k.wait, k.feed]).toEqual([0, 0, 1, 0])
+  // a win is dinner time, where other themes have fireworks
+  await $.turn.complete({ answer: '🎰 Jackpot: the tank is full' } as never)
+  expect((await knobs()).feed).toBe(1)
+
+  // the Deck is the cabinet, and the Tank page is there only while the tank is up
+  state.themeNow = 'reef'
+  state.paneKind = 'tank'
+  const pane = await $.ui.mount(PANE)
+  const art = (await pane.findAll({ type: 'Svg' })).map(one => String(one.props.source)).join('')
+  expect(art.includes('reef.svg') && art.includes('reef-head.svg') && art.includes('in the tank')).toBe(true)
+  await pane.press({ key: 'tank-light' })
+  await pane.unmount()
+  expect((state.reefPrefs as { light: string }).light).toBe('clock')
+  state.themeNow = ''
+  const plain = await $.ui.mount(PANE)
+  expect((await plain.findAll({ type: 'Svg' })).some(one => String(one.props.source).includes('in the tank'))).toBe(false)
+  await plain.unmount()
+})
+
 test('the Themes page opens the settings of the theme that is on, and each setting runs its theme straight', async ($, on) => {
   const state: Record<string, unknown> = { slots: [SLOT], paneKind: 'themes', themeNow: 'paper' }
   const stored: Record<string, unknown> = {}
@@ -409,7 +482,7 @@ test('the Themes page opens the settings of the theme that is on, and each setti
   expect((state.paperPrefs as { band: string }).band).toBe('off')
 
   // one setting of every theme, each answered by the theme itself
-  for (const [id, row, args] of [['vegas', 'Time', 'night'], ['googie', 'Toy', 'toy off'], ['frozen', 'Time', 'dusk'], ['code-rain', 'Colour', 'red'], ['deckamp', 'Skin', 'sunset'], ['antfarm', 'Time', 'dawn'], ['cutline', 'Toy', 'toy on'], ['patisserie', 'Belt', 'belt off'], ['borealis', 'Colour', 'pink'], ['hearth', 'Style', 'remix'], ['semi', 'Colour', 'cyan'], ['sparkle', 'Style', 'remix']] as const) {
+  for (const [id, row, args] of [['vegas', 'Time', 'night'], ['googie', 'Toy', 'toy off'], ['frozen', 'Time', 'dusk'], ['code-rain', 'Colour', 'red'], ['deckamp', 'Skin', 'sunset'], ['antfarm', 'Time', 'dawn'], ['cutline', 'Toy', 'toy on'], ['reef', 'Light', 'night'], ['patisserie', 'Belt', 'belt off'], ['borealis', 'Colour', 'pink'], ['hearth', 'Style', 'remix'], ['semi', 'Colour', 'cyan'], ['sparkle', 'Style', 'remix']] as const) {
     state.themeNow = id
     await again()
     await ui.press({ key: `set-row-${row}`, link: { href: `https://deck.local/set/${id}/${encodeURIComponent(args)}` } })

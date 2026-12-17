@@ -1,6 +1,6 @@
 # The Deck
 
-A mod for the Claude desktop app. It adds a usage gauge above the prompt, a side pane of daily pages, and thirteen themes. A second plugin, the Band, adds a strip above the message box that matches the theme.
+A mod for the Claude desktop app. It adds a usage gauge above the prompt, a side pane of daily pages, and fourteen themes. A second plugin, the Band, adds a strip above the message box that matches the theme.
 
 ![Googie Signs](screenshots/googie.jpg)
 
@@ -11,13 +11,14 @@ A mod for the Claude desktop app. It adds a usage gauge above the prompt, a side
 - **On This Day:** events from history, from Wikipedia.
 - **Word of the Day** and **Inspiration:** a new one each day.
 - **Sky:** tonight's moon, plus sunrise, sunset and the weather now (temperature, sky, high and low, wind) for your city or ZIP code. Type the place in the box on the Sky page.
-- **Themes:** pictures of the thirteen themes. Click one, or its name, to put it on. **⚙️ Settings** opens the settings of the theme that is on (its hour, colour, weather and so on) as links. At the bottom, set your place for Sky and **Check for updates**. For more, see Anthropic's [Theme Examples](https://github.com/anthropics/claude-plugins-official/tree/main/plugins/theme-examples).
+- **Themes:** pictures of the fourteen themes. Click one, or its name, to put it on. **⚙️ Settings** opens the settings of the theme that is on (its hour, colour, weather and so on) as links. At the bottom, set your place for Sky and **Check for updates**. For more, see Anthropic's [Theme Examples](https://github.com/anthropics/claude-plugins-official/tree/main/plugins/theme-examples).
 - **DECKAMP:** a theme that turns the Deck into an old-school music player for Apple Music or Spotify. Behind the chat, a tall spectrum of lit bars dances at the tempo of the song playing (its BPM in Music, where the song has one) and lies still while it is paused. Four skins (Classic, Chrome Sunset, Glacier and Ember) recolour the spectrum, the app and the Band, and the Deck's pane takes the spectrum's dark. The player itself is Mac only: it drives the Music or Spotify app on a Mac. On Windows and Linux the theme, its skins and the backdrop still go on, but the player's buttons do nothing and the bars have no song to follow.
 - **Code Rain:** code falling down a black screen. Each column carries drops of half-width katakana and digits, white-hot at the front and fading behind, changing as they fall. Pick a colour (green, red, cyan, amber, violet or pink) a pace (calm, steady or urgent) and a column width (thin, narrow, medium or wide). Tap to send a ripple through the code. Its fireworks are made of code. The Deck's pane gets a terminal header that plays short sessions one after another: a trace, a boot, a decrypt, a chat, a process list and a scan.
 - **Googie Signs:** a desert road at dusk after rain, lined with neon: a scalloped marquee with hanging drops, COCKTAILS over a little bar, the STARLITE MOTEL over its row of rooms, the DINER and CASINO pylons back on the horizon, and the Strip beyond. Where the app plays shaders the signs bloom and flicker, letters drop out, bulbs chase, cars pass on the wet road and it rains now and then. Tap a sign to make it spark. When a sidebar or the Deck's pane is open, the signs slide in from under it. The drizzle follows the rain in Las Vegas.
 - **Frozen Lake:** a frozen lake seen from above, with cracks in the ice, open water with kayaks, skaters, snow drifts and a lit village on the shore. It follows your clock from night to day. Tap the ice: a quick tap throws a snowball and a held press cracks it.
 - **Ant Farm:** a glass ant farm under a farmyard (a farmhouse, a barn, a windmill, a silo, hay bales and a tractor), its sky following your clock and the weather in Las Vegas. The colony digs real tunnels that stay, ants branching out on their own and carrying sand up a grain at a time; more come out and they dig faster while Claude works. A queen lays eggs in her chamber as the day goes on, and the colony grows with them. A new colony moves in each day (or with `/antfarm new`), with a shake of the glass like an etch-a-sketch. Tap to drop a crumb. On a win, winged ants pour out and spiral into the sky.
 - **Cutline:** an arena seen from overhead, a dark etched deck with raised panels, where riders duel in square turns, each pulling a wall of light. They steer clear of the walls, the panels and each other, and now and then cut a rival off. A rider boxed in crashes in a ring of light and its walls dissolve; the last one riding wins the round, and the next lines up. Two riders while things are quiet; up to six, and faster, while Claude works. Tap to drop a block for them to steer round. A win is a victory lap round the arena's edge, then every wall bursts into pieces.
+- **Reef Tank:** a living saltwater aquarium: coral and sponges on two rock reefs, with a school of chromis, a clownfish pair in their anemone, a yellow tang, a blue tang, a shy royal gramma in its cave, a goby sifting the sand and a hermit crab, each steering itself. Bubbles pour while Claude works; when it is your turn the fish come to the glass; food drops when a long job (90 seconds or more) is done, and on a win; they go low while a tool keeps failing; and each helper at work brings three baby fish. The light follows your clock, with moonlight after dark. Tap the water to feed them. The Deck becomes the tank's cabinet, with bubbling pipes and a **🐠 Tank** page that shows who is in the tank and what they are up to.
 - **Aurora Borealis, Ember Hearth, Semicolony and Sea Sparkle:** our versions of four of Anthropic's [Theme Examples](https://github.com/anthropics/claude-plugins-official/tree/main/plugins/theme-examples) themes. Each has the **Original**, Theme Examples' own scene ported, and Aurora, Ember Hearth and Sea Sparkle also have our **Remix**: northern lights over mountains, pines, a cabin and a still lake; a fireplace with candles, a log pile and a moonlit window; a moonlit cove with a lighthouse and a boat. Semicolony is the specimen sheet where code punctuation lives as small creatures, brought into focus under a loupe at your pointer. Each comes in six colours (classic, pink, violet, cyan, amber, green), answers the session (brighter while Claude works, a sign when it is your turn), and puts on a show for a win. The Deck's pane and the Band follow the style and colour.
 - **Pâtisserie:** a pink pastry shop's window seen from the street: pink pilasters, window boxes of roses and a striped awning hung with little lights; on the marble counter inside, a three-tier cake on a gold stand, a teacup, a cupcake under a glass cloche and a tower of macarons, with shelves of ribboned boxes and sweet jars behind. The whole app turns pink, your messages sit in raspberry bubbles and Claude's replies in pastry-box cards. The shop follows the session: while Claude works a piping bag pipes a bead border round each tier and drops a cherry on top; when it is your turn the cloche lifts off the cupcake; if a tool keeps failing the top macaron wobbles; and when a long job (90 seconds or more) is done, sprinkles shower down. By the clock the lamps and the awning's lights come on at 7 in the evening and the shop dims until 7 in the morning. On a win, and in place of fireworks, it rains sprinkles. The Deck's pane gets striped pink wallpaper and a plaque under the awning, its cards go raspberry and plum with a piped edge, and the Band becomes a conveyor belt of pink treats.
 - **Pressed Paper:** a quiet, one-colour theme: a sheet of handmade paper with its fibres lit from the side, leaf shadows that sway and a patch of sunlight that drifts across it. Pick one of eleven inks (red, orange, gold, green, teal, blue, violet, pink, sage, slate, sand) and a shade from 1 (soft) to 10 (rich); the whole app takes the colour. The leaves stir while Claude works, the light pools warm when it is your turn, a cloud passes when a tool keeps failing, and when a long job is done (or on a win, in place of fireworks) two bursts of paper confetti fly up from the corners and pressed petals drift down. The Deck's pane gets a deckle-edged paper label as its header, and its cards turn the ink's deep shades. `/paper still` holds it still.
@@ -37,6 +38,10 @@ A mod for the Claude desktop app. It adds a usage gauge above the prompt, a side
 | --- | --- |
 | ![Cutline](screenshots/cutline.jpg) | ![Pâtisserie](screenshots/patisserie.jpg) |
 
+| Reef Tank, day | Reef Tank, night |
+| --- | --- |
+| ![Reef Tank by day](screenshots/reef-day.jpg) | ![Reef Tank at night](screenshots/reef-night.jpg) |
+
 | Aurora Borealis (Remix) | Ember Hearth (Remix) |
 | --- | --- |
 | ![Aurora Borealis](screenshots/borealis.jpg) | ![Ember Hearth](screenshots/hearth.jpg) |
@@ -49,7 +54,7 @@ The terminal in the Deck's pane on Code Rain:
 
 ![Code Rain terminal](screenshots/code-rain-terminal.png)
 
-These are the still pictures. Where the app plays shaders, Code Rain, Googie, the Frozen Lake, the Ant Farm, Cutline, Semicolony, Sea Sparkle and Vegas move. The Pâtisserie's shop, Pressed Paper, Aurora Borealis, Ember Hearth, the Sea Sparkle Remix and the bands are animated drawings.
+These are the still pictures (the Reef Tank's are frames of the live tank). Where the app plays shaders, the Reef Tank, Code Rain, Googie, the Frozen Lake, the Ant Farm, Cutline, Semicolony, Sea Sparkle and Vegas move. The Pâtisserie's shop, Pressed Paper, Aurora Borealis, Ember Hearth, the Sea Sparkle Remix and the bands are animated drawings.
 
 ## The Band
 
@@ -157,6 +162,11 @@ You can also turn on auto-update for the marketplace in the plugin settings (it 
 | `/paper still`, `gentle` | Holds the sheet still, or lets it move again |
 | `/paper strip on`, `off` | The paper strip above the message box |
 | `/paper try busy`, `wait`, `trouble`, `party` | Shows a mood for half a minute (`party`: the petals) |
+| `/reef` | Puts on the Reef Tank. Add `off` to take it off. |
+| `/reef feed` | Drops a pinch of food |
+| `/reef clock`, `day`, `dusk`, `night` | The tank's light: by the clock, or held at an hour |
+| `/reef tap on`, `off` | Whether a tap on the water feeds the fish |
+| `/reef try busy`, `wait`, `trouble`, `helpers` | Shows a mood for half a minute |
 | `/deckamp classic`, `sunset`, `glacier`, `ember` | Picks DECKAMP's skin |
 | `/code-rain green`, `red`, `cyan`, `amber`, `violet`, `pink` | Picks the rain's colour |
 | `/code-rain calm`, `steady`, `urgent` | Picks how fast it falls |

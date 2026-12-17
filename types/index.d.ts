@@ -41,6 +41,9 @@ export type VegasPhase = 'day' | 'dusk' | 'night'
 export type PaperSettings = { ink: 'red' | 'orange' | 'gold' | 'green' | 'teal' | 'blue' | 'violet' | 'pink' | 'sage' | 'slate' | 'sand'; shade: number; motion: 'gentle' | 'still'; band: 'on' | 'off' }
 export type PatisserieSettings = { fall: 'off' | 'gentle' | 'lively'; hour: 'clock' | 'day' | 'night'; belt: 'on' | 'off' }
 
+// Reef Tank's settings, kept in the store as JSON: the hour its light keeps (the clock's or one held), and whether a tap feeds.
+export type ReefSettings = { light: 'clock' | 'day' | 'dusk' | 'night'; tap: boolean }
+
 export type RemixColor = 'original' | 'pink' | 'violet' | 'cyan' | 'amber' | 'green'
 export type RemixStyle = 'soft' | 'scenic'
 
@@ -62,6 +65,8 @@ declare module 'claude-code' {
       pastryWait: number; pastryTrouble: number; pastryParty: number; pastryPrefs: PatisserieSettings
       // Pressed Paper: its settings, and when its petals began (ms, 0: none). Its moods are the shop's (pastryWait, pastryTrouble).
       paperPrefs: PaperSettings; paperParty: number
+      // Reef Tank: its settings, when food was last dropped (ms, 0: none), and how many helpers are at work (up to 4).
+      reefPrefs: ReefSettings; reefFed: number; reefHelpers: number
     }
   }
 }

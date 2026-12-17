@@ -300,3 +300,10 @@ export const { theme: SPARKLE_VIOLET_COLORS, problems: SPARKLE_VIOLET_PROBLEMS }
 export const { theme: SPARKLE_CYAN_COLORS, problems: SPARKLE_CYAN_PROBLEMS } = sparkle('cyan', '#1f9fbf', ['#050c15', '#08121e', '#0c1827', '#101e30'], ['#e2f1f8', '#bcd2dc', '#94adba'])
 export const { theme: SPARKLE_AMBER_COLORS, problems: SPARKLE_AMBER_PROBLEMS } = sparkle('amber', '#c98a1e', ['#100b06', '#17110a', '#1d160e', '#241c12'], ['#f8efe2', '#dccfbc', '#baa992'])
 export const { theme: SPARKLE_GREEN_COLORS, problems: SPARKLE_GREEN_PROBLEMS } = sparkle('green', '#2fa84a', ['#060f0a', '#0a150f', '#0e1b14', '#12221a'], ['#e4f6ea', '#bfd8c6', '#97b4a0'])
+
+export const { theme: REEF_COLORS, problems: REEF_PROBLEMS } = makeColors({
+  label: 'Reef Tank',
+  roles: { accent: '#35b6d6', danger: '#f0685a', success: '#4fc39a', warning: '#f0b840', pro: '#b08cf0' },
+  only: 'dark',
+  dark: { gray: { anchors: { 'surface-0': '#071a28', 'surface-1': '#0b2434', 'surface-2': '#102e41', 'surface-3': '#163a50', 'text-primary': '#eef8fb', 'text-secondary': '#c6dee8', 'text-muted': '#9dbfcd' } } },
+})
