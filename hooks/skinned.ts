@@ -163,19 +163,6 @@ export const skinPlace = (element: string, x: number, y: number): [number, numbe
 // ---- What a classic skin has no place for, on plain strips in the skin's playlist colours ----
 export const STRIP_TALL = 21
 const strip = ({ colors }: SkinPack, body: string): string => svg(17, STRIP_TALL, box(0, 0, W, 17, colors.ground) + `<g font-weight="700">${body}</g>`, colors.font)
-/** Which app plays, which skin is on, and what is waiting. */
-export function appStrip(pack: SkinPack, source: string, waiting: number): string {
-  const { colors } = pack
-  const app = (id: string, name: string, x: number, wide: number): string =>
-    (id === source ? box(x, 2, wide, 13, colors.picked) : '') + word(name, x + wide / 2, 11.6, 8, id === source ? pickedInk(pack) : colors.normal, 'middle')
-
-  return strip(pack,
-    app('apple', 'APPLE', 8, 34) + app('spotify', 'SPOTIFY', 44, 44) +
-      `<path d="M101 5.5V11.5L97 8.5ZM213 5.5V11.5L217 8.5Z" fill="${colors.normal}"/>` + word(clip(pack.name, 24), 157, 11.4, 7.6, colors.normal, 'middle') +
-      (waiting === 0 ? '' : word(`${waiting} waiting`, 266, 11.4, 7.6, colors.normal, 'end')))
-}
-export const STRIP_AREAS: readonly Area[] = [key('press-apple', 8, 1, 34, 15), key('press-spotify', 44, 1, 44, 15), key('press-skin', 93, 1, 128, 15)]
-
 export const skinTabs = (pack: SkinPack, now: string): string =>
   strip(pack, TABS.map(([id, name], at) => (id === now ? box(8 + at * 87.5, 2, 84, 13, pack.colors.picked) : '') + word(name, 50 + at * 87.5, 11.6, 8, id === now ? pickedInk(pack) : pack.colors.normal, 'middle')).join(''))
 export const TAB_AREAS: readonly Area[] = TABS.map(([id], at) => key(`tab-${id}`, 8 + at * 87.5, 1, 84, 15))

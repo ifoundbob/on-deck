@@ -1,16 +1,16 @@
 import { calm } from './calm'
-import { CREW_TALL, NAMES_TALL, crewAreas, crewArt, nameAreas, namesArt } from './club'
+import { CREW_TALL, LINE_TALL, NAMES_TALL, crewAreas, crewArt, lineAreas, nameAreas, namesArt, skinLine } from './club'
 import type { Club, Crew, Member } from './club'
 import { ROW_TALL, TABS } from './player'
 import type { Track } from './player'
 import {
-  MAIN_AREAS, MIXER_AREAS, STRIP_AREAS, TAB_AREAS, appStrip, areaRows, percent, skinListFoot, skinListTop, skinMain, skinMixer, skinRows, skinSearch, skinTabs,
+  MAIN_AREAS, MIXER_AREAS, TAB_AREAS, areaRows, percent, skinListFoot, skinListTop, skinMain, skinMixer, skinRows, skinSearch, skinTabs,
 } from './skinned'
 import type { Area, SkinPack } from './skinned'
 import type { Mix, Song } from './music'
 
 export type PlayerView = {
-  playing: string; isHeld: boolean; isWin: boolean; song: Song | undefined; source: string; waiting: number
+  playing: string; isHeld: boolean; isWin: boolean; song: Song | undefined; source: string
   isListShown: boolean; isMixerShown: boolean; mix: Mix; tab: string
   rows: readonly Track[]; now: string; rowsAlt: string; note: string; onSearch: (words: string) => void
 }
@@ -70,14 +70,18 @@ export const crewMenu = (ui: any, club: Club, members: readonly Member[], now: s
   )
 }
 
+/** The line under the player, at one place and of one shape in every look: which app plays, and the skins with an arrow at each end. */
+export const lineMenu = (ui: any, club: Club, name: string, source: string, hasSkins: boolean): any =>
+  laid(ui, skinLine(club, name, source, hasSkins), hasSkins ? `Skin: ${name}` : 'Apple Music or Spotify', LINE_TALL, lineAreas(hasSkins), 340)
+
 /** DECKAMP in a classic skin: the same windows, buttons and lists as the player's own look, under the same keys. */
-export const skinnedMenu = (ui: any, pack: SkinPack, view: PlayerView): any => {
+export const skinnedMenu = (ui: any, club: Club, pack: SkinPack, view: PlayerView): any => {
   const { Box, Client, Svg } = ui
   const { isListShown, isMixerShown, mix, tab, rows, now, rowsAlt, note } = view
   return (
     <Box flexDirection="column" alignItems="center" rowGap={0}>
       {laid(ui, skinMain(pack, { ...view, now: Date.now() }), `Playing: ${view.playing}`, 116, MAIN_AREAS)}
-      {laid(ui, appStrip(pack, view.source, view.waiting), `Skin: ${pack.name}`, 17, STRIP_AREAS)}
+      {lineMenu(ui, club, pack.name, view.source, true)}
       {isMixerShown ? laid(ui, skinMixer(pack, mix), `Equalizer, ${mix.isOn ? 'on' : 'off'}`, 116, MIXER_AREAS) : null}
       {/* The tabs stay when PL folds the list, so any of them opens it again. */}
       {laid(ui, skinTabs(pack, isListShown ? tab : ''), TABS.map(([, name]) => name).join(', '), 17, TAB_AREAS)}

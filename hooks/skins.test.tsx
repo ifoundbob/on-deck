@@ -1,7 +1,8 @@
 import { expect, test } from 'claude-code/testing'
 import { calm } from './calm'
-import { playerTop } from './player'
-import { MAIN_AREAS, MIXER_AREAS, STRIP_AREAS, TAB_AREAS, parsePack, skinMain, skinPlace, spelled } from './skinned'
+import { lineAreas } from './club'
+import { KEYS_TALL, TOP_TALL, playerTop } from './player'
+import { MAIN_AREAS, MAIN_TALL, MIXER_AREAS, TAB_AREAS, parsePack, skinMain, skinPlace, spelled } from './skinned'
 
 const SLOT = { kind: 'inspiration', label: 'Inspiration', short: 's', title: 't', body: 'b', links: [], footer: '' }
 const WORD = { ...SLOT, kind: 'word', label: 'Word of the Day', short: 'petrichor' }
@@ -88,10 +89,10 @@ const player = async ($: any) => {
 test('the skins go round: the own look, each skin that can be read, and back', async ($, on) => {
   const { packed, kept, sent, state } = desk(on)
   const deck = await player($)
-  expect((await deck.drawn()).source.includes('SKINS')).toBe(true)
+  expect((await deck.drawn()).alts.includes('Skin: DECKAMP')).toBe(true)
   // a drawing writes nothing, so the colours are not told by it
   expect('ampPaint' in state).toBe(false)
-  await deck.press('press-skin')
+  await deck.press('press-skin', 0.9)
   // the ribbons behind the chat and the band's ticker take the skin's colours
   const paint = state.ampPaint as Record<string, string>
   expect(paint.file).toBe('Alpha.wsz')
@@ -121,13 +122,29 @@ test('the skins go round: the own look, each skin that can be read, and back', a
   await deck.close()
 })
 
+test('the skins are turned in one spot: the line under the player is the same in every look, at the same height', async ($, on) => {
+  const { kept } = desk(on)
+  const deck = await player($)
+  expect(TOP_TALL + KEYS_TALL).toBe(MAIN_TALL)
+  const order = async (): Promise<string> => (await deck.drawn()).alts.split('|').filter(one => /^(Playing|Skin|Equalizer)/.test(one)).map(one => one.split(/[:,]/)[0]).join()
+  expect(await order()).toBe('Playing,Skin,Equalizer')
+  // the left arrow goes back from DECKAMP's own look too: round to the last skin
+  await deck.press('press-skin', 0.05)
+  expect(kept['amp-skin']).toBe('Zeta.wsz')
+  expect(await order()).toBe('Playing,Skin,Equalizer')
+  // and the right one, with the pointer on the same line, goes on
+  await deck.press('press-skin', 0.95)
+  expect(kept['amp-skin']).toBe('')
+  await deck.close()
+})
+
 test('in a skin every button, slider, tab and row does its work', async ($, on) => {
   const { sent, nexts } = desk(on, { 'amp-skin': 'Alpha.wsz' })
   const deck = await player($)
   // The kept skin is on at once, with nothing pressed.
   expect((await deck.drawn()).alts.includes('Skin: Alpha')).toBe(true)
   const keys = await deck.keys()
-  for (const { key } of [...MAIN_AREAS, ...STRIP_AREAS, ...MIXER_AREAS, ...TAB_AREAS]) expect(keys.filter(one => one === key).length).toBe(1)
+  for (const { key } of [...MAIN_AREAS, ...lineAreas(true), ...MIXER_AREAS, ...TAB_AREAS]) expect(keys.filter(one => one === key).length).toBe(1)
 
   const asks: [string, string][] = [
     ['press-play', 'then\nplay'], ['press-pause', 'playpause'], ['press-stop', '\nstop'], ['press-next', 'next track'], ['press-prev', 'back track'],
@@ -193,7 +210,8 @@ test('with no skins in the folder, or a kept one gone, the player is its own sel
   const deck = await player($)
   const now = await deck.drawn()
   expect(now.source.includes('pl-tick')).toBe(true)
-  expect(now.source.includes('SKINS')).toBe(false)
+  expect(now.alts.includes('Skin:')).toBe(false)
+  expect(now.source.includes('Skins go in Music/Winamp Skins')).toBe(true)
   expect((await deck.keys()).includes('press-skin')).toBe(false)
   await deck.close()
 })

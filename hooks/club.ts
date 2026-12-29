@@ -229,3 +229,25 @@ export const nameAreas = (member: Member): Area[] => {
 
   return member.pages.flatMap((page, i) => (page.isOff ? [] : [{ key: `page-${page.k}`, x: edge(i), y: 1, wide: edge(i + 1) - edge(i), tall: NAMES_TALL - 2, isKey: true }]))
 }
+
+// ---- the line between the player and its equalizer, the same in every look: which app plays, and the skins
+export const LINE_TALL = 26
+export const skinLine = ({ kit }: Club, name: string, source: string, hasSkins: boolean): string => {
+  const { tile, text, now: lit, nowText } = kit.menu
+  const app = (id: string, title: string, x: number, wide: number): string =>
+    (id === source ? R(x, 4, wide, LINE_TALL - 8, lit, 'rx="2" opacity=".28"') : '') + `<g${id === source ? '' : ' opacity=".7"'}>${T(x + wide / 2, 16.6, 9.8, title, text, 'middle', SANS, 700)}</g>`
+  const arrow = (x: number, d: string): string => R(x, 4, 24, LINE_TALL - 8, lit, 'rx="2"') + P(d, nowText)
+
+  return (
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 340 ${LINE_TALL}" width="340" height="${LINE_TALL}">` + R(0, 0, 340, LINE_TALL, tile) +
+    app('apple', 'APPLE', 8, 44) + app('spotify', 'SPOTIFY', 54, 56) +
+    (hasSkins
+      ? R(116.6, 3.6, 215.8, LINE_TALL - 7.2, 'none', `rx="2.500" stroke="${lit}" stroke-width="1.2"`) + arrow(117, 'M132.500 8.500V17.500L125 13Z') + arrow(308, 'M316.500 8.500V17.500L324 13Z') +
+        `<g opacity=".7">${T(148, 16.4, 8, 'SKIN', text, 'start', SANS, 700)}</g>` + T(238, 16.8, name.length > 21 ? 9.6 : 10.8, name.length > 26 ? `${name.slice(0, 25).trimEnd()}…` : name, text, 'middle', SANS, 700)
+      : `<g opacity=".7">${T(225, 16.4, 9, 'Skins go in Music/Winamp Skins', text, 'middle', SANS, 600)}</g>`) + '</svg>'
+  )
+}
+export const lineAreas = (hasSkins: boolean): Area[] => [
+  { key: 'press-apple', x: 8, y: 2, wide: 44, tall: LINE_TALL - 4, isKey: true }, { key: 'press-spotify', x: 54, y: 2, wide: 56, tall: LINE_TALL - 4, isKey: true },
+  ...(hasSkins ? [{ key: 'press-skin', x: 116, y: 2, wide: 217, tall: LINE_TALL - 4, isKey: true }] : []),
+]

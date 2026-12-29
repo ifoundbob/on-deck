@@ -9,7 +9,7 @@ const INK = '#23242e'
 export const WIDE = 340
 const UNITS = 275
 export const TOP_TALL = 104
-export const KEYS_TALL = 34
+export const KEYS_TALL = 39 // as tall, with the display, as a skin's main window: the line under it is then at one height in every look
 export const HEAD_TALL = 20
 export const ROW_TALL = 22
 
@@ -53,9 +53,9 @@ const dance = (): string =>
 
 /**
  * The display: the clock, and what is playing. With no song the clock counts from when the page was opened.
- * On a win it reads 7:77 and the title says so. `hasSkins`: a word in the title bar that puts on the first classic skin.
+ * On a win it reads 7:77 and the title says so.
  */
-export function playerTop(playing: string, isHeld: boolean, waiting: number, isWin = false, song?: Song, now = 0, source = 'apple', hasSkins = false): string {
+export function playerTop(playing: string, isHeld: boolean, waiting: number, isWin = false, song?: Song, now = 0): string {
   const isLoaded = song !== undefined && song.id !== ''
   const at = isLoaded ? Math.max(0, secondsIn(song, now)) : 0
   // The time is put on the beat (calm.ts, 7.5 a second) once, so that every digit of the clock turns in the same frame.
@@ -75,7 +75,7 @@ export function playerTop(playing: string, isHeld: boolean, waiting: number, isW
       '<defs><linearGradient id="pl-heat" gradientUnits="userSpaceOnUse" x1="0" y1="49" x2="0" y2="62"><stop offset="0" stop-color="#e8321e"/><stop offset=".5" stop-color="#e6d224"/><stop offset="1" stop-color="#1fb52e"/></linearGradient>' +
       '<linearGradient id="pl-metal" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#42425e"/><stop offset="1" stop-color="#2e2e45"/></linearGradient></defs>' +
       box(0, 0, UNITS, 84, 'url(#pl-metal)') + box(0, 0, UNITS, 1, '#7a7a9c') + box(0, 0, 1, 84, '#7a7a9c') + box(UNITS - 1, 0, 1, 84, '#0c0c16') +
-      title('DECKAMP', UNITS, 5) + (hasSkins ? box(226, 3, 42, 10, '#40405b') + label('SKINS', 230, 11.2, 7.4, '#f4f0e2') + `<path d="M258 5.6L263 8.6L258 11.6Z" fill="${GOLD}"/>` : '') +
+      title('DECKAMP', UNITS, 5) +
       screen(9, 18, 96, 48) +
       `<path d="${isHeld ? 'M14 31h2.4v8h-2.4ZM18 31h2.4v8h-2.4Z' : 'M14 31L20 35L14 39Z'}" fill="${GREEN}"/><g fill="none" stroke="${GREEN}" stroke-width="2.2" stroke-linecap="square">` +
       (isWin
@@ -87,7 +87,7 @@ export function playerTop(playing: string, isHeld: boolean, waiting: number, isW
       [0, run].map(x => `<text x="${x}" y="9.8" font-size="8.6" fill="${GREEN}">${esc(line)}</text>`).join('') + '</g></svg>' +
       screen(110, 37, 20, 12) + label('192', 112, 46, 8, GREEN) + label('kbps', 133, 46, 7.4, '#c9cbe0') +
       screen(156, 37, 15, 12) + label('44', 158, 46, 8, GREEN) + label('kHz', 174, 46, 7.4, '#c9cbe0') +
-      label('APPLE', 195, 46, 7.4, source === 'apple' ? GREEN : '#8a8aa6') + label('SPOTIFY', 226, 46, 7.4, source === 'spotify' ? GREEN : '#8a8aa6') +
+      label('mono', 201, 46, 7.4, '#5f5f7c') + label('stereo', 265, 46, 7.4, GREEN, 'end') +
       bevel(110, 56, 68, 7, '#e08a1e', '#12121d', '#62627f') + button(knob, 54, 13, 11) +
       label(waiting === 0 ? 'nothing waiting' : `${waiting} waiting`, 265, 62.5, 7.8, waiting === 0 ? '#8a8aa6' : GOLD, 'end') +
       bevel(9, 72, 257, 9, '#15151f', '#0c0c16', '#62627f') + `<g class="pl-seek">${bevel(10, 72, 28, 9, GOLD, '#fff0bd', '#5c4716')}</g>`,
@@ -109,12 +109,12 @@ export const KEYS = [
 
 export function playerKeys(isListShown: boolean, isShuffled = false, isMixerShown = false): string {
   return svg(
-    UNITS, 27.5, KEYS_TALL,
-    box(0, 0, UNITS, 27.5, '#2e2e45') + box(0, 0, 1, 27.5, '#7a7a9c') + box(UNITS - 1, 0, 1, 27.5, '#0c0c16') + box(0, 26.5, UNITS, 1, '#0c0c16') +
+    UNITS, 31.5, KEYS_TALL,
+    box(0, 0, UNITS, 31.5, '#2e2e45') + box(0, 0, 1, 31.5, '#7a7a9c') + box(UNITS - 1, 0, 1, 31.5, '#0c0c16') + box(0, 30.5, UNITS, 1, '#0c0c16') +
       KEYS.map(key => ({ ...key, x: key.x * 2.75, wide: key.wide * 2.75 })).map(({ id, x, wide, sign }) =>
         sign.startsWith('M')
-          ? button(x, 4, wide, 18) + `<path transform="translate(${x} 4)" d="${sign}" fill="${id === 'pause' ? 'none' : INK}" stroke="${INK}" stroke-width="${id === 'pause' ? 3 : 1.4}"/>`
-          : button(x, 4, wide, 18) + box(x + 5, 11, 4, 4, (id === 'list' ? isListShown : id === 'mixer' ? isMixerShown : isShuffled) ? '#1fb52e' : '#6d7080') + label(sign, x + wide / 2 + 4, 16, 7.8, INK, 'middle'),
+          ? button(x, 5.5, wide, 19) + `<path transform="translate(${x} 6)" d="${sign}" fill="${id === 'pause' ? 'none' : INK}" stroke="${INK}" stroke-width="${id === 'pause' ? 3 : 1.4}"/>`
+          : button(x, 5.5, wide, 19) + box(x + 5, 13, 4, 4, (id === 'list' ? isListShown : id === 'mixer' ? isMixerShown : isShuffled) ? '#1fb52e' : '#6d7080') + label(sign, x + wide / 2 + 4, 18, 7.8, INK, 'middle'),
       ).join(''),
   )
 }

@@ -14,7 +14,7 @@ import { calm } from './calm'
 import { clubOf, told } from './club'
 import { parsePack, skinPlace } from './skinned'
 import type { SkinPack } from './skinned'
-import { crewMenu, skinnedMenu } from './skinned-menu'
+import { crewMenu, lineMenu, skinnedMenu } from './skinned-menu'
 import { CONNECTORS, isSong, parseFound, parseQueue, spotifyAct, spotifyPlay, spotifyRead } from './spotify'
 import { THEMES } from './theme-list'
 import type { DeckTheme } from './theme-list'
@@ -2215,7 +2215,7 @@ const playerMenu = (ui: any, list: readonly DeckSlot[], now: string, isHeld: boo
   const isStill = song === undefined || song.id === '' ? isHeld : !song.isPlaying
   const note = musicNote !== '' ? musicNote : findNote !== '' ? findNote : skinNote
   if (ampPack !== undefined) {
-    return skinnedMenu(ui, ampPack, { playing, isHeld: isStill, isWin, song, source: source ?? 'apple', waiting: 0, isListShown, isMixerShown, mix, tab, rows, now: rowNow, rowsAlt, note, onSearch })
+    return skinnedMenu(ui, clubNow(), ampPack, { playing, isHeld: isStill, isWin, song, source: source ?? 'apple', isListShown, isMixerShown, mix, tab, rows, now: rowNow, rowsAlt, note, onSearch })
   }
   const hasSkins = skinFiles.length > 0
   let edge = 0
@@ -2223,28 +2223,10 @@ const playerMenu = (ui: any, list: readonly DeckSlot[], now: string, isHeld: boo
   return (
     <Box flexDirection="column" alignItems="center" rowGap={0}>
       <Box flexDirection="column" flexShrink={0}>
-        <Svg source={calm(playerTop(playing, isStill, 0, isWin, song, Date.now(), source, hasSkins))} alt={`Playing: ${playing}`} />
+        <Svg source={calm(playerTop(playing, isStill, 0, isWin, song, Date.now()))} alt={`Playing: ${playing}`} />
         {/* The volume and the song's place, over the drawn sliders. */}
         <Box position="absolute" top={0} bottom={0} left={0} right={0} flexDirection="column">
-          {hasSkins ? (
-            <Box height="17%" flexDirection="row" alignItems="stretch">
-              <Box width="82%" />
-              <Box key="area-skin" width="16%" flexDirection="column" hover={{ backgroundColor: '#ffffff20' }}>
-                <Client key="press-skin" module="./hit.tsx" flexGrow={1} />
-              </Box>
-            </Box>
-          ) : null}
-          <Box height={hasSkins ? '25%' : '42%'} />
-          <Box height="18%" flexDirection="row" alignItems="stretch">
-            <Box width="70%" />
-            <Box key="area-apple" width="11%" flexDirection="column" hover={{ backgroundColor: '#ffffff20' }}>
-              <Client key="press-apple" module="./hit.tsx" flexGrow={1} />
-            </Box>
-            <Box key="area-spotify" width="16%" flexDirection="column" hover={{ backgroundColor: '#ffffff20' }}>
-              <Client key="press-spotify" module="./hit.tsx" flexGrow={1} />
-            </Box>
-          </Box>
-          <Box height="4%" />
+          <Box height="64%" />
           <Box height="18%" flexDirection="row" alignItems="stretch">
             <Box width="40%" />
             <Box width="25%" flexDirection="column">
@@ -2275,6 +2257,7 @@ const playerMenu = (ui: any, list: readonly DeckSlot[], now: string, isHeld: boo
           })}
         </Box>
       </Box>
+      {lineMenu(ui, clubNow(), 'DECKAMP', source ?? 'apple', hasSkins)}
       {isMixerShown ? (
         <Box flexDirection="column" flexShrink={0}>
           <Svg source={mixer(mix)} alt={`Equalizer, ${mix.isOn ? 'on' : 'off'}`} />
@@ -2391,8 +2374,8 @@ const pressPlayer = async ($: any, element: string, atX: number, atY: number): P
   }
 
   await loadSource($)
-  // In a skin the name has an arrow at each end; the left one goes back.
-  if (id === 'skin') await turnSkin($, ampPack !== undefined && x < 0.2 ? -1 : 1)
+  // The name has an arrow at each end; the left one goes back.
+  if (id === 'skin') await turnSkin($, x < 0.2 ? -1 : 1)
   else if (id === 'apple' || id === 'spotify') {
     if (id !== source) {
       // Two songs at once is nobody's idea of music.
