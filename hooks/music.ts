@@ -55,6 +55,26 @@ export function actScript(button: string, part = 0): string | undefined {
   return (button === 'play' || button === 'everything' ? '' : 'if application "Music" is not running then return "off"\n') + inMusic(act, button === 'play' || button === 'everything' ? 1.2 : 0.4) + READ
 }
 
+/** How old a look at the player may be and still be shared, in milliseconds. */
+export const SHARED_MS = 3500
+/**
+ * One look at the player for every open thread. The thread
+ * that finds the last look too old takes the lock and asks; the others read what it found. After a press ("now") it always asks,
+ * so that no thread goes on showing what was true before it. argv: the file, the script, "now" or "share".
+ * Prints when the look was taken, in seconds, and then what the app said.
+ */
+export const LOOK = `f=$1; l=$f.lock; t=$(date +%s)
+mkdir -p "\${f%/*}"
+[ -d "$l" ] && [ $((t - $(stat -f %m "$l"))) -gt 60 ] && rmdir "$l" 2>/dev/null
+if [ "$3" = now ] || mkdir "$l" 2>/dev/null; then
+  osascript -e "$2" > "$f.$$"; got=$?
+  [ $got = 0 ] && mv "$f.$$" "$f" || rm -f "$f.$$"
+  [ "$3" = now ] || rmdir "$l"
+  [ $got = 0 ] || exit 1
+fi
+[ $((t - $(stat -f %m "$f" 2>/dev/null || echo 0))) -gt 20 ] && exit 1
+stat -f %Fm "$f" && cat "$f"`
+
 export const playlistScript = (id: string): string | undefined =>
   /^[0-9A-F]{16}$/.test(id) ? inMusic(`play (first user playlist whose persistent ID is "${id}")`, 1.2) + READ : undefined
 
@@ -167,6 +187,71 @@ ${JOIN}return (allIds as string) & linefeed & (allNames as string) & linefeed & 
 end run`
 
 export type Found = { id: string; name: string; artist: string; album: string }
+/** Songs that play one after another. `at`: which one plays now; `first`: the first one's number in the whole list; `count`: how many that has, 0 where it is not told. */
+export type SongList = { title: string; listId: string; first: number; count: number; songs: Found[]; at: number }
+
+/**
+ * The songs around the one that plays: those of the playlist it plays from, 20 before it and 99 after. A song
+ * played out of the whole library has no list of its own that Music tells of, so its album stands in. Music does not tell its
+ * "Up Next", nor the order of a shuffle.
+ */
+export const UPCOMING = `if application "Music" is not running then return ""
+tell application "Music"
+if player state is stopped then return ""
+set theSong to current track
+set nowId to persistent ID of theSong
+set isList to false
+try
+set p to current playlist
+if class of p is not library playlist then set isList to (special kind of p is none) or (special kind of p is folder)
+end try
+if isList then
+set n to count of tracks of p
+set k to index of theSong
+set a to k - 20
+if a < 1 then set a to 1
+set b to a + 119
+if b > n then set b to n
+set allIds to persistent ID of tracks a thru b of p
+set allNames to name of tracks a thru b of p
+set allArtists to artist of tracks a thru b of p
+set top to nowId & linefeed & "list" & linefeed & (persistent ID of p) & linefeed & (name of p) & linefeed & a & linefeed & n & linefeed & k
+else
+set theAlbum to album of theSong
+set theArtist to album artist of theSong
+if theAlbum is "" then return ""
+if theArtist is "" then
+tell (every track of library playlist 1 whose album is theAlbum) to set {allIds, allNames, allArtists, allDiscs, allPlaces} to {persistent ID, name, artist, disc number, track number}
+else
+tell (every track of library playlist 1 whose album is theAlbum and album artist is theArtist) to set {allIds, allNames, allArtists, allDiscs, allPlaces} to {persistent ID, name, artist, disc number, track number}
+end if
+if allIds is {} then return ""
+set top to nowId & linefeed & "album" & linefeed & linefeed & theAlbum & linefeed & 1 & linefeed & (count of allIds) & linefeed & 1
+end if
+end tell
+${JOIN}set out to top & linefeed & (allIds as string) & linefeed & (allNames as string) & linefeed & (allArtists as string)
+if isList then return out
+return out & linefeed & (allDiscs as string) & linefeed & (allPlaces as string)`
+
+const TOP = 7
+/** The list that plays, and the song it was asked about. Nothing when that song is not in it. */
+export function parseUpcoming(out: string): (SongList & { now: string }) | undefined {
+  const lines = out.replace(/\n$/, '').split('\n')
+  const [now = '', kind = '', listId = '', title = '', first = '', count = '', place = ''] = lines
+  if (!isId(now) || (kind !== 'list' && kind !== 'album')) return undefined
+  const rest = lines.slice(TOP).join('\n')
+  const songs = parseSongs(rest, kind === 'list' ? 3 : 5).map(one => ({ ...one, album: '' }))
+  if (kind === 'album') {
+    const [ids = [], , , discs = [], places = []] = thirds(rest, 5)
+    const order = new Map(ids.map((id, at) => [id, Number(discs[at]) * 1000 + Number(places[at])]))
+    songs.sort((one, two) => (order.get(one.id) ?? 0) - (order.get(two.id) ?? 0))
+  }
+  // A song can stand in a list twice, so its place counts before its id.
+  const told = Number(place) - Number(first)
+  const at = kind === 'list' && songs[told]?.id === now ? told : songs.findIndex(one => one.id === now)
+
+  return at < 0 ? undefined : { now, title, listId: isId(listId) ? listId : '', first: Number(first), count: Number(count), songs, at }
+}
 export function parseSongs(out: string, parts = 3): Found[] {
   const [ids = [], names = [], artists = [], albums = []] = thirds(out, parts)
 

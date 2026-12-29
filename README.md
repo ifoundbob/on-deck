@@ -1,6 +1,6 @@
 # The Deck
 
-A mod for the Claude desktop app. It adds a usage gauge above the prompt, a side pane of daily pages, and fourteen themes. A second plugin, the Band, adds a strip above the message box that matches the theme. A third, Stadium, puts a live game behind the chat.
+A mod for the Claude desktop app. It adds a usage gauge above the prompt, a side pane of daily pages, and fourteen themes. A second plugin, the Band, adds a strip above the message box that matches the theme. A third, Stadium, puts a live game behind the chat, and a fourth, Sidekick, puts a little Claude beside the message box.
 
 ![Googie Signs](screenshots/googie.jpg)
 
@@ -12,7 +12,8 @@ A mod for the Claude desktop app. It adds a usage gauge above the prompt, a side
 - **Word of the Day** and **Inspiration:** a new one each day, on a billboard and on a stage. **Next act** brings another quotation.
 - **Sky:** tonight's moon, sunrise and sunset, and the weather for your city or ZIP code: now, the next hours and the coming days, in Fahrenheit in the United States and Celsius elsewhere. For places in the United States it also shows the National Weather Service's warnings. Type the place in the box on the Sky page.
 - **Themes:** pictures of the fourteen themes. Click one, or its name, to put it on. **⚙️ Settings** opens the settings of the theme that is on (its hour, colour, weather and so on) as links. At the bottom, set your place for Sky and **Check for updates**. For more, see Anthropic's [Theme Examples](https://github.com/anthropics/claude-plugins-official/tree/main/plugins/theme-examples).
-- **DECKAMP:** a theme that turns the Deck into an old-school music player for Apple Music or Spotify. Behind the chat, a tall spectrum of lit bars dances at the tempo of the song playing (its BPM in Music, where the song has one) and lies still while it is paused. Four skins (Classic, Chrome Sunset, Glacier and Ember) recolour the spectrum, the app and the Band, and the Deck's pane takes the spectrum's dark. The player itself is Mac only: it drives the Music or Spotify app on a Mac. On Windows and Linux the theme, its skins and the backdrop still go on, but the player's buttons do nothing and the bars have no song to follow.
+- **DECKAMP:** a theme that turns the Deck into an old-school music player for Apple Music or Spotify. Behind the chat, slow ribbons of light drift with the song playing, at its tempo (its BPM in Music, where the song has one), and all but stand still while it is paused. A crew of little Claudes plays on top of the player, the list shows the song that is on and the ones that come next (**PL** folds it away), and the pages below are staged in a music club. Four looks (Classic, Chrome Sunset, Glacier and Ember) recolour the ribbons, the app and the Band. A win sets off fireworks over the ribbons. The player itself is Mac only: it drives the Music or Spotify app on a Mac. On Windows and Linux the theme, its looks and the backdrop still go on, but the player's buttons do nothing and the ribbons have no song to follow.
+- **DECKAMP in your own Winamp skins:** put classic Winamp skins (`.wsz` files) in `~/Music/Winamp Skins`, and **SKINS** at the top of the player turns through them. The player, its equalizer and its list wear the skin, and the ribbons, the app and the Band take its colours. No skin comes with the plugin: they belong to the people who made them. Reading one needs [Node](https://nodejs.org) on the Mac. Skins for Winamp 3 and later (`.wal`) are another kind and don't work.
 - **Code Rain:** code falling down a black screen. Each column carries drops of half-width katakana and digits, white-hot at the front and fading behind, changing as they fall. Pick a colour (green, red, cyan, amber, violet or pink) a pace (calm, steady or urgent) and a column width (thin, narrow, medium or wide). Tap to send a ripple through the code. Its fireworks are made of code. The Deck's pane gets a terminal header that plays short sessions one after another: a trace, a boot, a decrypt, a chat, a process list and a scan.
 - **Googie Signs:** a desert road at dusk after rain, lined with neon: a scalloped marquee with hanging drops, COCKTAILS over a little bar, the STARLITE MOTEL over its row of rooms, the DINER and CASINO pylons back on the horizon, and the Strip beyond. Where the app plays shaders the signs bloom and flicker, letters drop out, bulbs chase, cars pass on the wet road and it rains now and then. Tap a sign to make it spark. When a sidebar or the Deck's pane is open, the signs slide in from under it. The drizzle follows the rain in Las Vegas.
 - **Frozen Lake:** a frozen lake seen from above, with cracks in the ice, open water with kayaks, skaters, snow drifts and a lit village on the shore. It follows your clock from night to day. Tap the ice: a quick tap throws a snowball and a held press cracks it.
@@ -32,7 +33,7 @@ On Stadium, Vegas, Googie Signs, the Frozen Lake and Code Rain the button you ar
 
 ![The menu on Stadium, Vegas, Googie Signs, the Frozen Lake, Code Rain and the plain one](screenshots/menus.png)
 
-DECKAMP keeps its player's own menu. In the terminal, which draws no pictures, the menu is a few lines of links. The movement stops where the system asks for less motion.
+DECKAMP has the crew's stage and its player instead. In the terminal, which draws no pictures, the menu is a few lines of links. The movement stops where the system asks for less motion.
 
 ## The pages
 
@@ -50,9 +51,13 @@ On Stadium, Vegas, Googie Signs, the Frozen Lake and Code Rain the scenes are dr
 | --- | --- | --- |
 | ![Frozen Lake at night](screenshots/frozen-night.jpg) | ![Frozen Lake by day](screenshots/frozen-day.jpg) | ![Vegas](screenshots/vegas.jpg) |
 
-| DECKAMP (Chrome Sunset) | Code Rain | Ant Farm |
-| --- | --- | --- |
-| ![DECKAMP](screenshots/deckamp.jpg) | ![Code Rain](screenshots/code-rain.jpg) | ![Ant Farm](screenshots/antfarm.jpg) |
+| DECKAMP (Chrome Sunset), with its player | DECKAMP's jackpot (Classic) |
+| --- | --- |
+| ![DECKAMP](screenshots/deckamp.jpg) | ![DECKAMP's jackpot](screenshots/deckamp-jackpot.jpg) |
+
+| Code Rain | Ant Farm |
+| --- | --- |
+| ![Code Rain](screenshots/code-rain.jpg) | ![Ant Farm](screenshots/antfarm.jpg) |
 
 | Cutline | Pâtisserie |
 | --- | --- |
@@ -74,7 +79,7 @@ The terminal in the Deck's pane on Code Rain:
 
 ![Code Rain terminal](screenshots/code-rain-terminal.png)
 
-These are the still pictures (the Reef Tank's are frames of the live tank). Where the app plays shaders, the Reef Tank, Code Rain, Googie, the Frozen Lake, the Ant Farm, Cutline, Semicolony, Sea Sparkle and Vegas move. The Pâtisserie's shop, Pressed Paper, Aurora Borealis, Ember Hearth, the Sea Sparkle Remix and the bands are animated drawings.
+These are the still pictures (the Reef Tank's and DECKAMP's are frames of the moving scene; the songs are made up). Where the app plays shaders, DECKAMP, the Reef Tank, Code Rain, Googie, the Frozen Lake, the Ant Farm, Cutline, Semicolony, Sea Sparkle and Vegas move. The Pâtisserie's shop, Pressed Paper, Aurora Borealis, Ember Hearth, the Sea Sparkle Remix and the bands are animated drawings.
 
 ## The Band
 
@@ -96,7 +101,7 @@ On Vegas it follows the hour: the desert by day, cruising the Strip at dusk and 
 ![Vegas band at dusk](screenshots/band-vegas-dusk.png)
 ![Vegas band at night](screenshots/band-vegas-night.png)
 
-On DECKAMP it is a player display: a little spectrum, the song playing on an LED marquee in the skin's colours, the play or pause sign and the song's length, and the llama trotting by now and then.
+On DECKAMP it is a player display: a little spectrum, the song playing on an LED marquee in the colours of the look or skin that is on, the play or pause sign and the song's length, and the llama trotting by now and then.
 
 ![DECKAMP band](screenshots/band-deckamp.png)
 
@@ -132,6 +137,18 @@ The game itself plays in a band above the message box, so you can follow it with
 
 Teams are shown by city, name and colours, without logos. More in [Stadium's own README](stadium/README.md).
 
+## Sidekick
+
+A little Claude to the right of the message box who acts out what is going on: he reads while files are read, types while code is written, paints, thinks, naps after five quiet minutes, waves when a message comes in, and cheers when a team of yours scores. It is a plugin of its own.
+
+![Little Claude juggling, reading, writing, painting, asleep in a hammock, and dressed for five themes](screenshots/sidekick.png)
+
+- He has forty or so doings, picked in turn, and on Vegas, Stadium, Code Rain, the Frozen Lake and Googie Signs he wears a costume and has four more of each theme's own.
+- `/sidekick off` puts him away and `/sidekick on` brings him back. `/sidekick score on` adds a small score card for the teams you added in Stadium; it is off until you ask. `/sidekick try all` shows everything he can do.
+- He works with or without the Deck. The Inbox and Stadium, where you have them, tell him about messages and scores.
+
+More in [Sidekick's own README](sidekick/README.md).
+
 ## The Inbox
 
 A side pane of the email and Slack messages that need you, and only those. `/inbox` opens it, or the ✉ button in the Deck's row, which shows the count.
@@ -146,7 +163,7 @@ It needs the Gmail and/or Slack connector (Settings, Connectors). Message text i
 
 ## Install
 
-In the Claude desktop app, click **+** next to the prompt box, then **Plugins**, then **Add marketplace**. Enter `ifoundbob/on-deck`, then add **on-deck** (it brings the Inbox with it), **on-deck-band** for the Band and, if you like, **stadium**.
+In the Claude desktop app, click **+** next to the prompt box, then **Plugins**, then **Add marketplace**. Enter `ifoundbob/on-deck`, then add **on-deck** (it brings the Inbox with it), **on-deck-band** for the Band and, if you like, **stadium** and **sidekick**.
 
 Or, at the prompt:
 
@@ -155,6 +172,7 @@ Or, at the prompt:
 /plugin install on-deck@on-deck
 /plugin install on-deck-band@on-deck
 /plugin install stadium@on-deck
+/plugin install sidekick@on-deck
 ```
 
 Installing on-deck installs the Inbox too.
@@ -163,16 +181,17 @@ Start a new session after installing: a plugin loads when a session starts.
 
 ## Updating
 
-On the Deck's Themes page, click **⟳ Check for updates** at the bottom. It compares your copy with the latest release and, if there is a newer one, updates the Deck, the Band, the Inbox and Stadium, whichever you have. Where it cannot run the update itself (on some Windows installs it cannot start the `claude` command), it tells you which version is out and which you have, and you type the commands yourself. At the prompt:
+On the Deck's Themes page, click **⟳ Check for updates** at the bottom. It compares your copy with the latest release and, if there is a newer one, updates the Deck, the Band, the Inbox, Stadium and Sidekick, whichever you have. Where it cannot run the update itself (on some Windows installs it cannot start the `claude` command), it tells you which version is out and which you have, and you type the commands yourself. At the prompt:
 
 ```
 /plugin marketplace update on-deck
 /plugin update on-deck@on-deck
 /plugin update on-deck-band@on-deck
 /plugin update stadium@on-deck
+/plugin update sidekick@on-deck
 ```
 
-Leave out the last two lines if you don't have the Band or Stadium.
+Leave out the lines for the ones you don't have.
 
 You can also turn on auto-update for the marketplace in the plugin settings (it is off by default for marketplaces other than Anthropic's). Either way, start a new session to use the new version.
 
@@ -212,7 +231,7 @@ You can also turn on auto-update for the marketplace in the plugin settings (it 
 | `/reef clock`, `day`, `dusk`, `night` | The tank's light: by the clock, or held at an hour |
 | `/reef tap on`, `off` | Whether a tap on the water feeds the fish |
 | `/reef try busy`, `wait`, `trouble`, `helpers` | Shows a mood for half a minute |
-| `/deckamp classic`, `sunset`, `glacier`, `ember` | Picks DECKAMP's skin |
+| `/deckamp classic`, `sunset`, `glacier`, `ember` | Picks one of DECKAMP's own looks |
 | `/code-rain green`, `red`, `cyan`, `amber`, `violet`, `pink` | Picks the rain's colour |
 | `/code-rain calm`, `steady`, `urgent` | Picks how fast it falls |
 | `/frozen dawn`, `day`, `dusk`, `night`, `auto` | Holds the lake at an hour, or gives it back to the clock |
@@ -227,6 +246,9 @@ You can also turn on auto-update for the marketplace in the plugin settings (it 
 | `/stadium replay` | Plays the last game again |
 | `/stadium delay <seconds>` | Holds plays back, for a broadcast that runs behind |
 | `/stadium board`, `band off` | Opens the scoreboard in a pane; hides the game's band |
+| `/sidekick on`, `off` | The little Claude beside the message box |
+| `/sidekick score on`, `off` | His score card |
+| `/sidekick try <word>` | Shows one of his doings, such as `juggle`; `all`, `themes` or `stop` |
 | `/fireworks` | The win show for the theme that is on (where Theme Examples is installed, its `/fireworks` plays on its own themes) |
 | `/snow`, `/snow shovel` | The Band: on and off, and clears the snow |
 | `/jackpot` | Plays the DECKAMP win show |
@@ -235,13 +257,14 @@ You can also turn on auto-update for the marketplace in the plugin settings (it 
 
 - The player's buttons need a Mac (they use AppleScript to drive Music or Spotify). On Windows and Linux the player says so and starts nothing. Searching Spotify needs the Spotify connector in Claude.
 - The equalizer is for show.
-- Code Rain, Googie, the Frozen Lake and Vegas move where the app plays shaders. Elsewhere it shows as a still picture. The skyline is drawn by Codex.
+- A Winamp skin is read on your own Mac, by a small script of this plugin (`tools/skin-pack.mjs`) that writes nothing to disk. If **SKINS** does nothing, the folder is empty or misspelt (`~/Music/Winamp Skins`); a skin that cannot be read says why.
+- DECKAMP, Code Rain, Googie, the Frozen Lake and Vegas move where the app plays shaders. Elsewhere it shows as a still picture. The skyline is drawn by Codex.
 - The mod adds a short instruction to Claude (if another plugin answers the prompt hook first, as some company security plugins do, Claude may not get it; everything else still works): when a piece of your work is truly finished, Claude writes a "Jackpot" line, and that starts the win show.
 - On This Day asks Wikipedia for its list once a day. It, the weather and the update check are fetched through the app itself, so no extra program (such as curl) is needed on any system.
 - The Inbox's **Open** button uses the system's own opener: `open` on macOS, `start` on Windows, `xdg-open` on Linux.
 - Setting your place (with `/deck home` or the box on the Sky or Themes page) sends the city or ZIP code you type to Open-Meteo to look up where it is; Sky then asks Open-Meteo for the weather there about every 15 minutes, and again when you press **Refresh**. For a place in the United States, and when no country is known, it also asks the National Weather Service (`api.weather.gov`) for active warnings at those coordinates. Vegas and Googie ask Open-Meteo for the weather in Las Vegas (fixed coordinates, nothing of yours).
-- Stadium reads ESPN's public scores feed. The feed is unofficial and can change or stop without notice. It is asked only while Stadium is on or its scoreboard is open, and the only thing sent is which game or team you follow. Stadium is not connected with ESPN, any league or any team.
-- Two small files are kept in `~/.claude/deck-cache/` on your own computer, so another app there (a desktop widget, say) can show the same numbers. Nothing is sent anywhere. `usage.json` (1.22.0) is the gauge's reading: each limit's percent used and reset time, the context percent and the session's cost, written at most every 30 seconds. `needs_me.json` (Inbox 1.4.0) is the Inbox's list of what needs you: sender, subject or channel, a snippet of up to 120 characters, the link, plus counts; it is rewritten after each check. Delete the folder whenever you like; the files come back while the app is open. They are written with `sh`, so on Windows they are skipped and everything else works.
+- Stadium reads ESPN's public scores feed. The feed is unofficial and can change or stop without notice. It is asked only while Stadium is on or its scoreboard is open, and the only thing sent is which game or team you follow. Stadium is not connected with ESPN, any league or any team. Sidekick reads the same feed for the teams you added in Stadium, and nothing when you have none.
+- A few small files are kept in `~/.claude/deck-cache/` on your own computer. Nothing in them is sent anywhere. Some only save asking twice when several threads are open: the song playing and the next ones (`song-*.txt`, `next-apple.txt`) and the scores (`game-feed.json`, `sidekick-scores.json`). Two are there so another app (a desktop widget, say) can show the same numbers. `usage.json` (1.22.0) is the gauge's reading: each limit's percent used and reset time, the context percent and the session's cost, written at most every 30 seconds. `needs_me.json` (Inbox 1.4.0) is the Inbox's list of what needs you: sender, subject or channel, a snippet of up to 120 characters, the link, plus counts; it is rewritten after each check. Delete the folder whenever you like; the files come back while the app is open. Those two are written with `sh`, so on Windows they are skipped and everything else works.
 - To add your own words and quotes, edit `data/words.json` and `data/quotes.json`.
 - To add a terminal session to Code Rain's header, add it to `data/terminal-sessions.json` (the file says how) and run `npx -y tsx tools/make-terminal-head.mts`.
 
@@ -261,6 +284,6 @@ If you put a theme on and the picture behind the chat does not appear (the Deck'
 
 ## Releasing
 
-Bump `version` in `.claude-plugin/plugin.json` and `band/.claude-plugin/plugin.json` on every release, even for a small fix, and in `inbox/.claude-plugin/plugin.json` or `stadium/.claude-plugin/plugin.json` when the Inbox or Stadium changes. Installed copies only update when the version changes, and **Check for updates** compares it too.
+Bump `version` in `.claude-plugin/plugin.json` and `band/.claude-plugin/plugin.json` on every release, even for a small fix, and in `inbox/.claude-plugin/plugin.json`, `stadium/.claude-plugin/plugin.json` or `sidekick/.claude-plugin/plugin.json` when that plugin changes. Installed copies only update when the version changes, and **Check for updates** compares it too.
 
-Run the Band's, the Inbox's and Stadium's tests from their own folders (`band/`, `inbox/`, `stadium/`): from the repository root they load the Deck instead and fail.
+Run the Band's, the Inbox's, Stadium's and Sidekick's tests from their own folders (`band/`, `inbox/`, `stadium/`, `sidekick/`): from the repository root they load the Deck instead and fail.

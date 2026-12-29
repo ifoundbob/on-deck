@@ -1,3 +1,4 @@
+import { calm } from './calm'
 import { daysArt, hoursArt, isGrave } from './scenes'
 import { setsOf } from './sets'
 import type { Kit } from './kits'
@@ -7,7 +8,7 @@ import { OLD_MS, details, hourName, kindOf, nextDays, nextHours, shown, tonight,
 import type { Weather } from './weather'
 
 // The pages under the menu, staged: a scene with little Claude and a friend on top, and what the page has to say in cards of
-// its own colour below it. The scenes are in scenes.ts. DECKAMP keeps the drawn pages, recoloured to match its player.
+// its own colour below it. The scenes are in scenes.ts. DECKAMP's are played in a club, in the colours of the skin that is on (club.ts).
 
 export type StageKind = DeckSlot['kind'] | 'themes'
 type Tone = { ground: string; card: string; edge: string; head: string }
@@ -43,10 +44,10 @@ export const props = (ui: any, look: Look, kind: StageKind) => {
   )
   const say = (key: string, text: string, more: Record<string, unknown> = {}): any => <Text key={key} color={INK} {...more}>{text}</Text>
   const note = (key: string, text: string, color = DIM): any => <Text key={key} size="caption" color={color}>{text}</Text>
-  const art = (key: string, a: Art, alt: string): any => <Svg key={key} source={a.source} alt={alt} width={340} height={a.height} />
+  const art = (key: string, a: Art, alt: string): any => <Svg key={key} source={calm(a.source)} alt={alt} width={340} height={a.height} />
   // the desktop draws a button in its own style, so a picture that takes a press is a plain one with the picture in it
   const press = (key: string, label: string, source: string, width: number, height: number, onPress: () => void): any => (
-    <Button key={key} plain label={label} onPress={onPress}><Box><Svg source={source} alt={label} width={width} height={height} /></Box></Button>
+    <Button key={key} plain label={label} onPress={onPress}><Box><Svg source={calm(source)} alt={label} width={width} height={height} /></Box></Button>
   )
 
   return { INK, DIM, HEAD, card, head, say, note, art, press }

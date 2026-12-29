@@ -1,6 +1,7 @@
 import type { ThemeSetArgs } from 'claude-code'
 
-import { deckampScene } from './deckamp'
+import { PAINTS } from './deckamp'
+import { ribbonScene } from './ribbons'
 import { codeRainScene } from './code-rain'
 import { antfarmScene } from './antfarm'
 import { AURORA_PAINTS, auroraScene } from './aurora'
@@ -17,7 +18,6 @@ import { paintOf, paperSheet } from './paper'
 import { tankStill } from './reef/still'
 import { vegasScene } from './vegas'
 
-export const JACKPOT = 'deckamp-jackpot'
 // The line that sets a show off. The slot machine has to lead it, so that the word can be talked about freely.
 export const WON = /^[^\p{L}\n]*🎰\s*\**jackpot\**[:!\s]*(.*)$/imu
 export const RULE = {
@@ -33,6 +33,7 @@ type Look = { command: string; title: string; alt: string; sources: Record<Layou
 
 const CODE = codeRainScene()
 const VEGAS_STILL = vegasScene()
+const AMP_STILL = ribbonScene({ night: PAINTS.classic.ground, accent: PAINTS.classic.gold, second: PAINTS.classic.led, bright: PAINTS.classic.led })
 const REEF_STILL = tankStill()
 const FARM = antfarmScene()
 // The shop at rest, by day, for where nothing else draws it.
@@ -48,8 +49,8 @@ const dark = (scene: Name, tint: string, opacity: number): ThemeSetArgs => ({ ba
 
 export const LOOKS: Record<Name, Look> = {
   deckamp: {
-    command: 'deckamp', title: 'DECKAMP', alt: 'A tall spectrum of lit bars dancing to the song playing',
-    sources: { edges: deckampScene(), gaps: deckampScene('gaps', false) },
+    command: 'deckamp', title: 'DECKAMP', alt: 'Thin ribbons of light drifting slowly in the dark, in the colours of the player',
+    sources: { edges: AMP_STILL, gaps: AMP_STILL },
     theme: { ...dark('deckamp', '#0e0e1a', 0.55), colors: DECKAMP_COLORS },
   },
   googie: {

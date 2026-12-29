@@ -1,6 +1,6 @@
 {
   "name": "stadium",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "A football field, basketball court, ice rink, soccer pitch or rugby field behind the chat that follows a real game as it is played, with the game itself in a band above the message box. NFL, NBA, WNBA, NHL, college football and basketball, the Premier League and international rugby. /stadium",
   "types": "./types/index.d.ts",
   "author": {

@@ -13,6 +13,23 @@ export async function getJson($: EngineInterface, url: string): Promise<any> {
   if (!got.ok) throw new Error(`the game feed answered ${got.status}`)
   return JSON.parse(got.text)
 }
+/**
+ * The page of the game being followed. Every open thread follows it, so the first to need it asks the feed and the others read
+ * that answer while it is fresh. Any trouble with the file: ask.
+ */
+export async function sharedJson($: EngineInterface, url: string, freshMs: number): Promise<any> {
+  const file = `${(await $.env.get('HOME').catch(() => undefined)) ?? ''}/.claude/deck-cache/game-feed.json`
+  try {
+    const { mtimeMs } = await $.fs.stat(file)
+    if (Math.abs(Date.now() - mtimeMs) < freshMs) {
+      const kept = JSON.parse(await $.fs.read(file))
+      if (kept.url === url) return kept.page
+    }
+  } catch { /* none yet, or it is being written */ }
+  const page = await getJson($, url)
+  await $.fs.write(file, JSON.stringify({ url, page })).catch(() => undefined)
+  return page
+}
 const SOCCER = 'https://site.api.espn.com/apis/site/v2/sports/soccer'
 const DAY = 86_400_000
 const when = (e: any): number => Date.parse(str(e?.date)) || 0

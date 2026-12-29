@@ -53,12 +53,14 @@ const dance = (): string =>
 
 /**
  * The display: the clock, and what is playing. With no song the clock counts from when the page was opened.
- * On a win it reads 7:77 and the title says so.
+ * On a win it reads 7:77 and the title says so. `hasSkins`: a word in the title bar that puts on the first classic skin.
  */
-export function playerTop(playing: string, isHeld: boolean, waiting: number, isWin = false, song?: Song, now = 0, source = 'apple'): string {
+export function playerTop(playing: string, isHeld: boolean, waiting: number, isWin = false, song?: Song, now = 0, source = 'apple', hasSkins = false): string {
   const isLoaded = song !== undefined && song.id !== ''
   const at = isLoaded ? Math.max(0, secondsIn(song, now)) : 0
-  const from = (loop: number): string => `animation-delay:-${(at % loop).toFixed(1)}s`
+  // The time is put on the beat (calm.ts, 7.5 a second) once, so that every digit of the clock turns in the same frame.
+  const beat = Math.floor(at * 7.5 + 0.500001)
+  const from = (loop: number): string => `animation-delay:-${((beat % (loop * 7.5)) / 7.5).toFixed(4)}s`
   const knob = 110 + ((song?.volume ?? 80) / 100) * 55
   const line = isWin ? 'JACKPOT  ***  JACKPOT  ***  ' : `${playing.toUpperCase()}  ***  `
   const run = Math.max(line.length, 30) * 5.2
@@ -73,7 +75,7 @@ export function playerTop(playing: string, isHeld: boolean, waiting: number, isW
       '<defs><linearGradient id="pl-heat" gradientUnits="userSpaceOnUse" x1="0" y1="49" x2="0" y2="62"><stop offset="0" stop-color="#e8321e"/><stop offset=".5" stop-color="#e6d224"/><stop offset="1" stop-color="#1fb52e"/></linearGradient>' +
       '<linearGradient id="pl-metal" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#42425e"/><stop offset="1" stop-color="#2e2e45"/></linearGradient></defs>' +
       box(0, 0, UNITS, 84, 'url(#pl-metal)') + box(0, 0, UNITS, 1, '#7a7a9c') + box(0, 0, 1, 84, '#7a7a9c') + box(UNITS - 1, 0, 1, 84, '#0c0c16') +
-      title('DECKAMP', UNITS, 5) +
+      title('DECKAMP', UNITS, 5) + (hasSkins ? box(226, 3, 42, 10, '#40405b') + label('SKINS', 230, 11.2, 7.4, '#f4f0e2') + `<path d="M258 5.6L263 8.6L258 11.6Z" fill="${GOLD}"/>` : '') +
       screen(9, 18, 96, 48) +
       `<path d="${isHeld ? 'M14 31h2.4v8h-2.4ZM18 31h2.4v8h-2.4Z' : 'M14 31L20 35L14 39Z'}" fill="${GREEN}"/><g fill="none" stroke="${GREEN}" stroke-width="2.2" stroke-linecap="square">` +
       (isWin
@@ -142,7 +144,7 @@ export function mixer(mix: Mix): string {
 }
 
 /** What the list shows, as tabs. */
-export const TABS = [['deck', 'DECK'], ['lists', 'PLAYLISTS'], ['search', 'SEARCH']] as const
+export const TABS = [['songs', 'SONGS'], ['lists', 'PLAYLISTS'], ['search', 'SEARCH']] as const
 export const tabStrip = (now: string): string =>
   svg(WIDE, 26, 26, box(0, 0, WIDE, 26, '#2e2e45') + box(0, 0, 1, 26, '#7a7a9c') + box(WIDE - 1, 0, 1, 26, '#0c0c16') +
     TABS.map(([id, name], at) => {
@@ -160,7 +162,7 @@ const clip = (text: string, most: number): string => (text.length > most ? `${te
 export const listFoot = (): string => svg(WIDE, 8, 8, box(0, 0, WIDE, 8, '#2e2e45') + box(0, 0, 1, 8, '#7a7a9c') + box(WIDE - 1, 0, 1, 8, '#0c0c16') + box(0, 7, WIDE, 1, '#0c0c16'))
 
 /** The playlist's rows. */
-export function listRows(tracks: readonly Track[], now: string, isNumbered = true): string {
+export function listRows(tracks: readonly Track[], now: string): string {
   const tall = tracks.length * ROW_TALL
   return svg(
     WIDE, tall, tall,
@@ -171,8 +173,8 @@ export function listRows(tracks: readonly Track[], now: string, isNumbered = tru
         const y = at * ROW_TALL
         return (
           (isNow ? box(9, y, WIDE - 18, ROW_TALL, '#1526b8') : '') +
-          label(isNumbered ? `${at + 1}. ${name}` : clip(name, note === '' ? 44 : 28), 15, y + 15.5, 13, isNow ? '#fff' : GREEN) +
-          label(clip(note, isNumbered ? 26 : 17), WIDE - 15, y + 15.5, 11.5, isNow ? '#dfe3ff' : '#1a9c2b', 'end')
+          label(clip(name, note === '' ? 44 : 28), 15, y + 15.5, 13, isNow ? '#fff' : GREEN) +
+          label(clip(note, 17), WIDE - 15, y + 15.5, 11.5, isNow ? '#dfe3ff' : '#1a9c2b', 'end')
         )
       }).join('') + '</g>',
   )

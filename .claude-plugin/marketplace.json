@@ -7,7 +7,7 @@
     {
       "name": "on-deck",
       "source": "./",
-      "description": "The Deck: a usage gauge above the prompt and a side pane with Calendar, On This Day, Word of the Day, Inspiration, Sky (the moon, sunrise, sunset and the weather for your city or ZIP code) and a theme picker, each page opening on a small drawn scene. Comes with fourteen backdrops: DECKAMP, Googie Signs, the Frozen Lake, a living Las Vegas, Code Rain in six colours, an Ant Farm whose colony digs while Claude works, Cutline, riders duelling in walls of light, the Reef Tank, a living aquarium whose fish come to the glass when it is your turn, the Pâtisserie, a pink pastry shop where a cake is piped while Claude works and sprinkles fall when a long job is done, Pressed Paper, a quiet sheet of handmade paper in eleven inks and ten shades, with leaf shadows and drifting sunlight, and our versions of four Theme Examples themes, Aurora Borealis, Ember Hearth, Semicolony and Sea Sparkle, each in six colours, as the Original or our Remix. Each theme's settings are on the Themes page."
+      "description": "The Deck: a usage gauge above the prompt and a side pane with Calendar, On This Day, Word of the Day, Inspiration, Sky (the moon, sunrise, sunset and the weather for your city or ZIP code) and a theme picker, each page opening on a small drawn scene. Comes with fourteen backdrops: DECKAMP, a music player that wears your own classic Winamp skins, with ribbons of light that drift with the song, Googie Signs, the Frozen Lake, a living Las Vegas, Code Rain in six colours, an Ant Farm whose colony digs while Claude works, Cutline, riders duelling in walls of light, the Reef Tank, a living aquarium whose fish come to the glass when it is your turn, the Pâtisserie, a pink pastry shop where a cake is piped while Claude works and sprinkles fall when a long job is done, Pressed Paper, a quiet sheet of handmade paper in eleven inks and ten shades, with leaf shadows and drifting sunlight, and our versions of four Theme Examples themes, Aurora Borealis, Ember Hearth, Semicolony and Sea Sparkle, each in six colours, as the Original or our Remix. Each theme's settings are on the Themes page."
     },
     {
       "name": "on-deck-band",
@@ -23,7 +23,12 @@
       "name": "stadium",
       "source": "./stadium",
       "description": "A football field, basketball court, ice rink, soccer pitch or rugby field behind the chat that follows a real game as it is played, with the game itself in a band above the message box, its referee calling the plays, and a scoreboard beside the chat. NFL, NBA, WNBA, NHL, college football and basketball, the Premier League and international rugby. Works with or without the Deck. Scores come from ESPN's public feed."
+    },
+    {
+      "name": "sidekick",
+      "source": "./sidekick",
+      "description": "A little Claude beside the message box: he reads, types, paints, thinks, naps, cheers and waves with what is going on, a little differently each time, and dresses for five of the Deck's themes. A score card for your Stadium teams can be switched on. Works with or without the Deck. /sidekick"
     }
   ],
-  "description": "The Deck, its Band, an Inbox and Stadium: a usage gauge, a side pane of daily pages, fourteen themes and a live game behind the chat, for the Claude desktop app."
+  "description": "The Deck, its Band, an Inbox, Stadium and Sidekick: a usage gauge, a side pane of daily pages, fourteen themes, a live game behind the chat and a little Claude beside the message box, for the Claude desktop app."
 }

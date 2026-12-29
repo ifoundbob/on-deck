@@ -1,0 +1,10 @@
+{
+  "name": "sidekick",
+  "version": "1.0.0",
+  "description": "A little Claude beside the message box: he reads, types, paints, thinks, naps, cheers and waves with what is going on, a little differently each time, and dresses for five of the Deck's themes. A score card for your Stadium teams can be switched on. Works with or without the Deck. /sidekick",
+  "types": "./types/index.d.ts",
+  "author": {
+    "name": "ifoundbob"
+  },
+  "license": "Apache-2.0"
+}

@@ -68,7 +68,10 @@ const themed = (kit: Kit): Sets => {
       const goes = stop !== '' && stop.length <= 11 ? stop : `${Math.abs(year)}${year < 0 ? ' BC' : ''}`
       const says = kit.says.next(goes)
 
-      return set(214, (isStadium ? kit.out(214, 170) : kit.room(214, 170)) + machine(year, today, isSolemn) + claude(300, 196, 'pilot', { k: 2.9, up: 'l', face: isSolemn ? 'busy' : 'done' }) + pal(42, 198, { k: 2.9, holds: ticket }) + (isSolemn ? '' : beside(84, 184, says, [70, 188])) + (isStadium ? '' : title('On this day', kit.key === 'vegas' || kit.key === 'googie' ? 26 : 29)))
+      const hush = isSolemn ? kit.hush : undefined
+      const two = hush === undefined ? claude(300, 196, 'pilot', { k: 2.9, up: 'l', face: isSolemn ? 'busy' : 'done' }) + pal(42, 198, { k: 2.9, holds: ticket }) : figure('claude', 300, 196, { k: 2.9, wear: hush.wear }) + figure('pal', 42, 198, { k: 2.9, wear: hush.pal })
+
+      return set(214, (hush !== undefined ? hush.room(214, 170) : isStadium ? kit.out(214, 170) : kit.room(214, 170)) + machine(year, today, isSolemn) + two + (isSolemn ? '' : beside(84, 184, says, [70, 188])) + (isStadium ? '' : title('On this day', kit.key === 'vegas' || kit.key === 'googie' ? 26 : 29)))
     },
     wordScene: (word, part) => {
       const says = criticOf(word)
@@ -144,7 +147,7 @@ const themed = (kit: Kit): Sets => {
     },
     sunScene: (rise, set_, daylight) => {
       const sky = R(0, 0, 340, 152, 'url(#dw)')
-      const land = R(0, 118, 340, 34, isStadium ? '#1c6b38' : kit.key === 'frozen' ? '#8fbcd6' : kit.key === 'googie' ? '#241453' : kit.key === 'vegas' ? '#3a1340' : '#5a3350') + P('M0 118l40-16 46 16 50-22 60 22 54-12 90 12z', isStadium ? '#17502c' : kit.key === 'frozen' ? '#f3f9ff' : kit.key === 'googie' ? '#3a1f66' : kit.key === 'vegas' ? '#5b2450' : '#7c4560')
+      const land = R(0, 118, 340, 34, isStadium ? '#1c6b38' : kit.key === 'frozen' ? '#8fbcd6' : kit.key === 'googie' ? '#241453' : kit.key === 'vegas' ? '#3a1340' : kit.key.startsWith('club') ? kit.frame[1] : '#5a3350') + P('M0 118l40-16 46 16 50-22 60 22 54-12 90 12z', isStadium ? '#17502c' : kit.key === 'frozen' ? '#f3f9ff' : kit.key === 'googie' ? '#3a1f66' : kit.key === 'vegas' ? '#5b2450' : '#7c4560')
 
       return set(
         152,
@@ -214,7 +217,7 @@ const themed = (kit: Kit): Sets => {
 
       return isRain
         ? leaf.replaceAll('#fffaf0', '#04150b').replaceAll('#39312b', kit.second).replaceAll('#7a6c5c', kit.accent).replaceAll('#dccfb4', kit.accent).replaceAll('#e2574c', kit.post).replaceAll('#8d979e', kit.accent)
-        : leaf.replaceAll('#e2574c', isStadium ? '#c95f0c' : kit.accent)
+        : leaf.replaceAll('#e2574c', isStadium ? '#c95f0c' : (kit.header ?? kit.accent))
     },
   }
 }

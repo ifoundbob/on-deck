@@ -78,7 +78,9 @@ test('with the DECKAMP theme the Deck is the player, and its buttons run the Mus
     return { value: { isSet: true, version: 2 } }
   })
   on('process.run', (_, e) => {
-    const script = String(e.argv[2])
+    // what tells of the song goes through the shell, with the time in front of what the app says
+    const isLook = e.argv[0] === '/bin/sh'
+    const script = String(isLook ? e.argv[5] : e.argv[2])
     sent.push(script)
     const A = 'AF449D5BB2C266F3'
     const B = 'C1479E48DA8D8D92'
@@ -86,8 +88,10 @@ test('with the DECKAMP theme the Deck is the player, and its buttons run the Mus
       : script.includes('of tracks 1 thru') ? `${A}\n${B}\nFirst\nThe Sign\nSomeone\nAce of Base\n`
       : script.includes('folder playlists') ? `1\t${B}\t-\tBy Year\n2\t${B}\t-\tBy Year\n2\t${A}\t${B}\tRoad Trip\n`
       : `playing\n60\nfalse\n12.5\n188.9\n${B}\nThe Sign\nAce of Base\n`
-    return { value: { stdout, stderr: '', exitCode: 0 } } as never
+    return { value: { stdout: (isLook ? `${Date.now() / 1000}\n` : '') + stdout, stderr: '', exitCode: 0 } } as never
   })
+  on('env.get', () => ({ value: '/home/someone' }) as never)
+  on('fs.list', () => ({ value: [] }) as never)
   on('mcp.call', (_, e) => {
     const text = JSON.stringify({ entities: [{ uri: 'spotify:track:4wd09wCccmxUB7XVJp0RNn', name: 'Jesus, Etc.', creators: [{ name: 'Wilco' }], display: { type_label: 'Song' } }] })
     return { value: { content: [{ type: 'text', text }], isError: false } } as never
@@ -102,11 +106,11 @@ test('with the DECKAMP theme the Deck is the player, and its buttons run the Mus
     ui = await $.ui.mount(PANE)
     return (await ui.findAll({ type: 'Svg' })).map(one => String(one.props.alt)).join('|')
   }
-  await press('track-word')
+  await press('page-word')
   expect(state.paneKind).toBe('word')
-  expect(sent.length).toBe(0)
+  const looks = sent.length
   await press('press-play')
-  expect(sent[0]?.includes('shuffle enabled to true')).toBe(true)
+  expect(sent.slice(looks).some(one => one.includes('shuffle enabled to true'))).toBe(true)
   expect((await drawn()).includes('Ace of Base - The Sign')).toBe(true)
   await press('tab-lists')
   expect((await drawn()).includes('2. ▸ By Year')).toBe(true)
@@ -137,8 +141,8 @@ test('with the DECKAMP theme the Deck is the player, and its buttons run the Mus
   expect((await drawn()).includes('1. Jesus, Etc.')).toBe(true)
   await press('track-song-spotify:track:4wd09wCccmxUB7XVJp0RNn')
   expect(sent.at(-1)?.includes('play track "spotify:track:4wd09wCccmxUB7XVJp0RNn"')).toBe(true)
-  await press('tab-deck')
-  expect((await drawn()).includes('Word of the Day')).toBe(true)
+  // the band keeps the Deck's own pages at hand all the while
+  expect((await drawn()).includes('Read: Word; Quote')).toBe(true)
   await ui.unmount()
 })
 
@@ -209,12 +213,13 @@ for (const hasCalendar of [true, false]) {
     await $.command.run({ ...RUN, command: 'deckamp', args: '' })
     expect(state.themeNow).toBe('deckamp')
     await $.turn.complete({ answer: 'It works.\n\n🎰 Jackpot: The Deck is shared', isAborted: false } as never)
-    expect(scenes.join(' ')).toBe('deckamp deckamp-jackpot')
-    expect(state.win).toBe('The Deck is shared')
+    // the ribbons play the win themselves: the theme is not set again
+    expect(scenes.join(' ')).toBe('deckamp')
+    expect((state.won as { what: string }).what).toBe('The Deck is shared')
   })
 }
 
-for (const scene of ['deckamp', 'deckamp-jackpot', 'googie', 'frozen', 'code-rain']) {
+for (const scene of ['deckamp', 'googie', 'frozen', 'code-rain']) {
   test(`${scene} is drawn`, async $ => {
     const ui = await $.ui.mount({
       plugin: 'on-deck', component: 'Backdrop', requestId: 'backdrop', surface: 'desktop',
@@ -681,6 +686,7 @@ test('off a Mac the player spawns nothing and says its buttons need a Mac', asyn
   })
   on('fs.read', (_, e) => ({ value: e.path.endsWith('.json') ? '{"deckamp":"#0e0e1a"}' : '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1"></svg>' }) as never)
   on('session.info', () => ({ value: { transcriptPath: '', platform: 'windows' } }) as never)
+  on('env.get', () => ({ value: undefined }) as never)
   on('process.run', () => {
     spawned += 1
     return { value: { stdout: '', stderr: '', exitCode: 1 } } as never

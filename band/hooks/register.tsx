@@ -1,6 +1,7 @@
 import { atom, read, update } from 'claude-code'
 import type { Register } from 'claude-code'
 
+import { calm } from './calm'
 import { DEEPEST, TALL, WIDE, drift, snowfall } from './flakes'
 import { auroraBand, isBandSky } from './auroraband'
 import { emberBand } from './emberband'
@@ -8,7 +9,7 @@ import { semiBand } from './semiband'
 import { sparkleBand } from './sparkleband'
 import { roadside } from './roadside'
 import { isBandInk, rainBand } from './rainband'
-import { ampBand, isBandSkin } from './ampband'
+import { ampBand, isBandSkin, wornInks } from './ampband'
 import { antBand } from './antband'
 import { cutBand } from './cutband'
 import { BAND_WIDE, pastryBand } from './pastryband'
@@ -47,10 +48,13 @@ const rainInk = async ($: any, now: string) => {
   const { value } = await $.state.get(RAIN)
   return isBandInk(value?.ink) ? value.ink : 'green'
 }
-// On DECKAMP the band is a player display: the song the Deck hears, in the skin picked with /deckamp.
+// On DECKAMP the band is a player display: the song the Deck hears, in the skin picked with /deckamp or the classic Winamp
+// skin the player wears. While the jackpot show is on, the ticker says what was won.
 const isAmp = (now: string): boolean => now === 'deckamp'
 const playing = atom({ plugin: 'on-deck', key: 'playing' } as const, null)
 const ampSkin = atom({ plugin: 'on-deck', key: 'amp' } as const, 'classic')
+const ampPaint = atom({ plugin: 'on-deck', key: 'ampPaint' } as const, null)
+const jackpot = atom({ plugin: 'on-deck', key: 'won' } as const, null)
 // On the Ant Farm the band is a file of ants marching along the grass with their loads. It dims with the farm's sky (an
 // hour held by /antfarm, else the real sun over Las Vegas), and on a win the lead ant carries a coin while winged ants fly up.
 const isFarm = (now: string): boolean => now === 'antfarm'
@@ -222,7 +226,7 @@ export const register: Register = on => {
       return (
         <Box flexDirection="column" height={1} flexShrink={0}>
           <Box position="absolute" bottom={-0.7} left={-1} right={-1} flexDirection="column">
-            <Svg source={band.svg} alt={band.alt} width={BAND_WIDE} {...tallOf(band.svg)} />
+            <Svg source={calm(band.svg)} alt={band.alt} width={BAND_WIDE} {...tallOf(band.svg)} />
           </Box>
         </Box>
       )
@@ -234,7 +238,7 @@ export const register: Register = on => {
       return (
         <Box flexDirection="column" height={1} flexShrink={0}>
           <Box position="absolute" bottom={-0.7} left={-1} right={-1} flexDirection="column">
-            <Svg source={band.svg} alt={band.alt} width={BAND_WIDE} {...tallOf(band.svg)} />
+            <Svg source={calm(band.svg)} alt={band.alt} width={BAND_WIDE} {...tallOf(band.svg)} />
           </Box>
         </Box>
       )
@@ -245,7 +249,7 @@ export const register: Register = on => {
       : isAmp(now) ? await (async () => {
         const heard = await read($, playing)
         const skin = await read($, ampSkin)
-        return ampBand(heard === null ? null : { title: heard.title, artist: heard.artist, isPlaying: heard.isPlaying, length: heard.length }, isBandSkin(skin) ? skin : 'classic', Date.now())
+        return ampBand(heard === null ? null : { title: heard.title, artist: heard.artist, isPlaying: heard.isPlaying, length: heard.length }, wornInks(await read($, ampPaint)) ?? (isBandSkin(skin) ? skin : 'classic'), Date.now(), (await read($, jackpot))?.what ?? '')
       })() : undefined
     if (vegas === undefined && !isDesert(now) && !isFrozen(now)) return next(e)
 
@@ -256,7 +260,7 @@ export const register: Register = on => {
     return (
       <Box flexDirection="column" height={1} flexShrink={0}>
         <Box position="absolute" bottom={-0.7} left={-1} right={-1} flexDirection="column">
-          <Svg source={strip.svg} alt={strip.alt} width={WIDE} {...tallOf(strip.svg)} />
+          <Svg source={calm(strip.svg)} alt={strip.alt} width={WIDE} {...tallOf(strip.svg)} />
         </Box>
       </Box>
     )

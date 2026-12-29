@@ -1,3 +1,4 @@
+import { calm } from './calm'
 import { figureAt } from './claudes'
 import type { Dress, Mood } from './claudes'
 import { FONT, badge, frame, pic, safe } from './pics'
@@ -70,7 +71,7 @@ export const houseMenu = (ui: any, groups: readonly MenuGroup[], now: string, is
   if (here === undefined) return null
   const w = Math.min(64, Math.floor((340 - (here.pages.length - 1) * 6) / here.pages.length))
   const card = (key: string, name: string, count: number, k: string, source: string, isOff = false): any => {
-    const art = <Box><Svg source={source} alt={name} /></Box>
+    const art = <Box><Svg source={calm(source)} alt={name} /></Box>
 
     return isOff ? <Box key={key}>{art}</Box> : <Button key={key} plain label={count > 0 ? `${name}, ${count} waiting` : name} onPress={() => press(k)}>{art}</Button>
   }

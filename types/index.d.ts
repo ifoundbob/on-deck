@@ -29,6 +29,11 @@ export type SphereShow = 'show' | 'emoji' | 'off'
 export type AmpSkin = 'classic' | 'sunset' | 'glacier' | 'ember'
 export type DeckPlaying = { title: string; artist: string; isPlaying: boolean; position: number; length: number; readAt: number; bpm?: number } | null
 
+// DECKAMP in a classic Winamp skin: the skin's file and its colours, for the ribbons, the app and the band. Null in its own look.
+export type AmpPaint = { file: string; night: string; accent: string; second: string; bright: string; glass: string; ink: string; bars: readonly [string, string, string] } | null
+// What was just won, and when (ms), while DECKAMP's jackpot show is on.
+export type DeckWon = { what: string; at: number } | null
+
 // The weather in Las Vegas now (Open-Meteo, read every quarter hour), 0 to 1 each, and today's sunrise and sunset as
 // clock hours. null until the first read lands.
 export type LiveSky = { cloud: number; wet: number; wind: number; storm: number; rise: number; set: number; at: number } | null
@@ -53,9 +58,9 @@ declare module 'claude-code' {
     inbox: { items: { label: string }[] }
     'on-deck': {
       usage: DeckUsage | null; mode: DeckView; slots: DeckSlot[]; slotIndex: number; paneKind: string; bakeRev: number; themeNow: string
-      isDeckOpen: boolean; win: string; hasOther: boolean
+      isDeckOpen: boolean; won: DeckWon; hasOther: boolean
       clock: number; vegasHour: VegasHold; sphere: SphereShow; party: number; lakeAt: number; rain: { ink: 'green' | 'red' | 'cyan' | 'amber' | 'violet' | 'pink'; pace: 'calm' | 'steady' | 'urgent'; width: 'thin' | 'narrow' | 'medium' | 'wide'; toy: boolean }; toys: { lake: boolean; googie: boolean; farm: boolean; line: boolean }
-      amp: AmpSkin; playing: DeckPlaying; sky: LiveSky; vegasPhase: VegasPhase | null
+      amp: AmpSkin; ampPaint: AmpPaint; playing: DeckPlaying; sky: LiveSky; vegasPhase: VegasPhase | null
       busy: number; farmHour: number
       // the remixes of Theme Examples themes: each one's colour, and Original ('soft') or Remix ('scenic')
       auroraColor: RemixColor; auroraStyle: RemixStyle; emberColor: RemixColor; emberStyle: RemixStyle

@@ -1,20 +1,27 @@
 import { atom, read, update } from 'claude-code'
 import type { Register } from 'claude-code'
 
-import { JACKPOT, LOOKS, RULE, WON, isName } from './looks'
+import { LOOKS, RULE, WON, isName } from './looks'
 import type { Name } from './looks'
 import { KEYS, TABS, listFoot, searchBar, listRows, mixer, onScreen, playerKeys, playerTop, tabStrip } from './player'
 import type { Track } from './player'
 import {
-  BANDS, PLAYLISTS, SEARCH, actScript, isChanged, isOver, mixOf, parsePlaylists, parseSong, parseSongs, playlistScript, rankSongs, readScript, secondsIn,
+  BANDS, LOOK, PLAYLISTS, SEARCH, SHARED_MS, UPCOMING, actScript, isChanged, isOver, mixOf, parsePlaylists, parseSong, parseSongs, parseUpcoming, playlistScript, rankSongs, readScript, secondsIn,
   songScript, songsScript,
 } from './music'
-import type { Found, Mix, Playlist, Song } from './music'
-import { CONNECTORS, isSong, parseFound, spotifyAct, spotifyPlay, spotifyRead } from './spotify'
+import type { Found, Mix, Playlist, Song, SongList } from './music'
+import { calm } from './calm'
+import { clubOf, told } from './club'
+import { parsePack, skinPlace } from './skinned'
+import type { SkinPack } from './skinned'
+import { crewMenu, skinnedMenu } from './skinned-menu'
+import { CONNECTORS, isSong, parseFound, parseQueue, spotifyAct, spotifyPlay, spotifyRead } from './spotify'
 import { THEMES } from './theme-list'
 import type { DeckTheme } from './theme-list'
-import { DECKAMP_SKINS, JACKPOT_MS, PAINTS, deckampScene } from './deckamp'
+import { DECKAMP_SKINS, JACKPOT_MS, PAINTS } from './deckamp'
 import type { DeckampSkin, DeckampSong } from './deckamp'
+import { ampColors, paintIn, ribbonKnobs, ribbonScene } from './ribbons'
+import type { RibbonPaint } from './ribbons'
 import { codeRainScene } from './code-rain'
 import type { RainInk } from './code-rain'
 import { DECKAMP_COLORS, DECKAMP_EMBER_COLORS, DECKAMP_GLACIER_COLORS, DECKAMP_SUNSET_COLORS, CODE_RAIN_AMBER_COLORS, CODE_RAIN_COLORS, CODE_RAIN_CYAN_COLORS, CODE_RAIN_PINK_COLORS, CODE_RAIN_RED_COLORS, CODE_RAIN_VIOLET_COLORS } from './colors'
@@ -44,7 +51,7 @@ import { TONES, drawCalendar, drawDay, drawGallery, drawQuote, drawSky, drawWord
 import type { StageKind } from './stage'
 import { FRESH_MS, alertsUrl, readAlerts, readWeather, weatherUrl } from './weather'
 import type { Weather } from './weather'
-import type { DeckPlaying, LiveSky, PaperSettings, PatisserieSettings, ReefSettings, SphereShow, VegasHold, VegasPhase } from '../types'
+import type { AmpPaint, DeckPlaying, DeckWon, LiveSky, PaperSettings, PatisserieSettings, ReefSettings, SphereShow, VegasHold, VegasPhase } from '../types'
 import type { DeckEvent, DeckLimit, DeckSlot, DeckUsage, DeckView } from '../types'
 
 // The Deck: a usage gauge above the prompt, and a side pane of daily pages. It also brings its own themes.
@@ -69,8 +76,10 @@ const bakeRev = atom({ plugin: 'on-deck', key: 'bakeRev' } as const, 0)
 // The theme showing behind the chat, by its id; '' for none.
 const themeNow = atom({ plugin: 'on-deck', key: 'themeNow' } as const, '')
 const isDeckOpen = atom({ plugin: 'on-deck', key: 'isDeckOpen' } as const, false)
-// What was just won, while the jackpot show is on.
-const win = atom({ plugin: 'on-deck', key: 'win' } as const, '')
+// What was just won and when, while the jackpot show is on, else null: DECKAMP's ribbons play it, its player and band
+// celebrate, and the band above the message box says what was won.
+const won = atom({ plugin: 'on-deck', key: 'won' } as const, null as DeckWon)
+const isWonNow = (one: DeckWon | undefined): boolean => typeof one?.at === 'number' && Date.now() - one.at < JACKPOT_MS
 // A theme of another mod's stands.
 const hasOther = atom({ plugin: 'on-deck', key: 'hasOther' } as const, false)
 // Vegas: the clock's hour (the sky, the Sphere and the Deck follow it), the hour it may be held at, what the Sphere shows,
@@ -403,6 +412,11 @@ const fireworksShow = async ($: any): Promise<void> => {
 // A show left standing by a reload (its timer lost with the old copy) ends on time anyway: the new copy picks up the
 // timer for what is left, or ends it now.
 const settleShow = async ($: any): Promise<void> => {
+  const prize = await read($, won)
+  if (typeof prize?.at === 'number') {
+    isWin = true
+    $.clock.after(Math.max(0, JACKPOT_MS - (Date.now() - prize.at)), () => endWin($, prize.at))
+  }
   const was = await read($, party)
   if (was === 0) return
   const left = SHOW_MS - (Date.now() - was)
@@ -504,7 +518,19 @@ const FORMER = ['bo', 'bamp'].join('')
 // DECKAMP's skin (kept as 'deckamp-skin'), its colours, and the song playing, as the player last heard it.
 const amp = atom({ plugin: 'on-deck', key: 'amp' } as const, 'classic' as DeckampSkin)
 const isSkin = (v: unknown): v is DeckampSkin => typeof v === 'string' && (DECKAMP_SKINS as readonly string[]).includes(v)
+// The colours of the classic Winamp skin the player wears, or null in one of DECKAMP's own four. The ribbons behind the chat,
+// the app and the band take them. Kept in the store, so a new thread starts in them.
+const ampPaint = atom({ plugin: 'on-deck', key: 'ampPaint' } as const, null as AmpPaint)
+const AMP_PAINT_KEY = 'deckamp-paint'
+/** What the ribbons are painted with. */
+const ribbonPaint = async ($: any): Promise<RibbonPaint> => {
+  const { ground, gold, led } = PAINTS[(await read($, amp)) as DeckampSkin]
+
+  return (await read($, ampPaint)) ?? { night: ground, accent: gold, second: led, bright: led }
+}
 const loadAmp = async ($: any): Promise<void> => {
+  const worn = paintIn(await $.store.get(AMP_PAINT_KEY))
+  await update($, ampPaint, () => worn)
   let kept = await $.store.get('deckamp-skin')
   if (kept === null || kept === undefined) {
     const old = await $.store.get(`${FORMER}-skin`)
@@ -1248,13 +1274,13 @@ const checkUpdate = async ($: any): Promise<void> => {
     // The update itself, apart from the check: where the claude command cannot be started from here (an npm install on
     // Windows is claude.cmd, which does not start without a shell) the note still says what is out and how to get it.
     try {
-      const steps = [['plugin', 'marketplace', 'update', 'on-deck'], ['plugin', 'update', 'on-deck@on-deck'], ['plugin', 'update', 'on-deck-band@on-deck'], ['plugin', 'install', 'inbox@on-deck'], ['plugin', 'update', 'inbox@on-deck'], ['plugin', 'update', 'stadium@on-deck']]
+      const steps = [['plugin', 'marketplace', 'update', 'on-deck'], ['plugin', 'update', 'on-deck@on-deck'], ['plugin', 'update', 'on-deck-band@on-deck'], ['plugin', 'install', 'inbox@on-deck'], ['plugin', 'update', 'inbox@on-deck'], ['plugin', 'update', 'stadium@on-deck'], ['plugin', 'update', 'sidekick@on-deck']]
       let ok = true
       for (const step of steps) {
         const r = await $.process.run(['claude', ...step], { timeoutMs: 120000 })
-        // the Band, the Inbox and Stadium are optional: only the marketplace and the Deck itself must succeed. Inbox is installed
+        // the Band, the Inbox, Stadium and Sidekick are optional: only the marketplace and the Deck itself must succeed. Inbox is installed
         // first, for copies from before the Deck brought it in (an install of one already there just fails quietly).
-        if (Number(r.exitCode ?? 0) !== 0 && !['on-deck-band@on-deck', 'inbox@on-deck', 'stadium@on-deck'].includes(step[2] ?? '')) ok = false
+        if (Number(r.exitCode ?? 0) !== 0 && !['on-deck-band@on-deck', 'inbox@on-deck', 'stadium@on-deck', 'sidekick@on-deck'].includes(step[2] ?? '')) ok = false
       }
       updateNote = ok ? `Updated from ${mine} to ${latest}. Start a new session to use it.` : `${latest} is out (you have ${mine}), but the update did not finish. ${manual}`
     } catch {
@@ -1376,7 +1402,20 @@ const remixSkin = async ($: any, id: Remix): Promise<Skin | undefined> => {
   skinOf = { id, key, skin }
   return skin
 }
+// A theme's frame is as tall as the pane, so what moves in it moves on the slow beat (calm.ts).
+// A theme's frame is as tall as the pane, so what moves in it moves on the slow beat (calm.ts).
 const loadSkin = async ($: any, id: string): Promise<Skin | undefined> => {
+  const skin = await readSkin($, id)
+  if (skin !== undefined && !calmed.has(skin)) {
+    skin.art = calm(skin.art)
+    if (skin.head !== undefined) skin.head = calm(skin.head)
+    calmed.add(skin)
+  }
+
+  return skin
+}
+const calmed = new WeakSet<Skin>() // a frame kept from an earlier theme is not slowed twice
+const readSkin = async ($: any, id: string): Promise<Skin | undefined> => {
   if (isRemix(id)) return remixSkin($, id)
   // Stadium's pane is the ground its scene is on, under a scoreboard between two banks of lights.
   const lit = STADIUM_TINTS[id]
@@ -1433,7 +1472,7 @@ const loadSkin = async ($: any, id: string): Promise<Skin | undefined> => {
 }
 // A page's own colour, or the theme's tint over the scene: light where the page is drawn as a card, heavier ('cc') where
 // plain text sits straight on the scene.
-const paneTint = (color: string, isThemed: boolean, veil = '40'): string => (isThemed && skinOf.id === 'deckamp' ? `${ampGround}f2` : isThemed ? `${skinOf.skin?.tint ?? color}${veil}` : color)
+const paneTint = (color: string, isThemed: boolean, veil = '40'): string => (isThemed && skinOf.id === 'deckamp' ? `${clubNow().paint.night}f2` : isThemed ? `${skinOf.skin?.tint ?? color}${veil}` : color)
 // On the Pâtisserie each card is piped: a raspberry-pink edge with a bead border of white icing inside it.
 const pipedEdge = (w: number, h: number, rx: number): string =>
   `<g fill="none"><rect x="2" y="2" width="${w - 4}" height="${h - 4}" rx="${rx}" stroke="#e9709c" stroke-width="2.4"/>` +
@@ -1510,13 +1549,8 @@ const chosen = async ($: any): Promise<Name | undefined> => {
   return isName(kept) ? kept : undefined
 }
 const hear = async ($: any, scene: string): Promise<void> => {
-  const isWon = scene === JACKPOT
-  if (isWon !== isWin) {
-    isWin = isWon
-    await update($, bakeRev, n => n + 1)
-  }
   // A show passes by: it is no one's choice of theme.
-  if (isWon || scene.includes('fireworks')) return
+  if (scene.includes('fireworks')) return
   await update($, hasOther, () => scene !== '' && !isName(scene))
   await noteTheme($, scene)
 }
@@ -1526,7 +1560,8 @@ const themeOf = async ($: any, name: Name) => {
   if (name === 'deckamp') {
     const skin = await read($, amp)
     ampGround = PAINTS[skin].ground
-    return { ...theme, backdrop: { scene: 'deckamp', glass: { blur: 8, tint: PAINTS[skin].ground, opacity: 0.55 } }, colors: SKIN_COLORS[skin] }
+    const worn = await read($, ampPaint)
+    return { ...theme, backdrop: { scene: 'deckamp', glass: { blur: 8, tint: worn?.night ?? ampGround, opacity: 0.55 } }, colors: worn === null ? SKIN_COLORS[skin] : ampColors(worn) }
   }
   if (name === 'paper') {
     const p = await read($, paperPrefs)
@@ -1582,16 +1617,21 @@ const pickLook = async ($: any, name: Name): Promise<{ isDrawn: boolean; reason?
 /** The DECKAMP show, if that is the theme that stands now. */
 const celebrate = async ($: any, what: string): Promise<boolean> => {
   if ((await chosen($)) !== 'deckamp' || (await read($, hasOther))) return false
-  await update($, win, () => what.replace(/[*_`]/g, '').trim().slice(0, 44) || 'Nicely done')
-  const look = await themeOf($, 'deckamp')
-  await $.theme.set({ ...look, backdrop: { scene: JACKPOT, glass: { blur: 8, tint: PAINTS[await read($, amp)].ground, opacity: 0.55 } } })
-  await hear($, JACKPOT)
-  $.clock.after(JACKPOT_MS, async () => {
-    const name = await chosen($)
-    if (name !== undefined && !(await read($, hasOther))) await putOn($, name)
-  })
+  // The ribbons play it themselves (ribbons/scene.ts), so the theme is neither set nor cleared.
+  const at = Date.now()
+  await update($, won, () => ({ what: what.replace(/[*_`]/g, '').trim().slice(0, 44) || 'Nicely done', at }))
+  isWin = true
+  await update($, bakeRev, n => n + 1)
+  $.clock.after(JACKPOT_MS, () => endWin($, at))
 
   return true
+}
+
+async function endWin($: any, at: number): Promise<void> {
+  if ((await read($, won))?.at !== at) return
+  isWin = false
+  await update($, won, () => null)
+  await update($, bakeRev, n => n + 1)
 }
 
 // Theme Examples keeps its own choice for the project, so it is cleared before one of ours goes on; otherwise it would come back.
@@ -1776,11 +1816,11 @@ const paint = async ($: any) => {
 
 // With the DECKAMP theme the Deck is the player: its buttons run the Music app, and its list turns the Deck's pages or picks a
 // playlist.
-let isWin = false // while the jackpot show is on
+let isWin = false // while the jackpot show is on (`won`)
 let isListShown = true
 let song: Song | undefined // what the Music app is doing; undefined while it is closed
 let playlists: Playlist[] = []
-let tab: string = 'deck' // what the list shows: the Deck's pages, the playlists, or a search
+let tab: string = 'songs' // what the list shows: the song that plays and those after it, the playlists, or a search
 let opened: Playlist | undefined // the folder or playlist that is open
 let songs: Found[] = []
 let found: Found[] = []
@@ -1792,7 +1832,12 @@ let mix: Mix = { isOn: true, bands: mixOf('') }
 let mixStep = 0
 let isLoading = false
 // The songs DECKAMP plays one after another: after a song that was picked by itself, Music stops or plays any other.
-let line: { ids: string[]; at: number } | undefined
+let line: SongList | undefined
+// What the app itself plays from, asked again with every song while the SONGS tab can be seen.
+let upcoming: (SongList & { now: string }) | undefined
+let nextAsked = { id: '', times: 0, isBusy: false }
+let areListsRead = false
+const SONGS_SHOWN = 8
 let isEnding = false
 const ROWS_SHOWN = 12
 // Which app DECKAMP runs. `undefined` until the kept choice has been read.
@@ -1816,14 +1861,14 @@ const connectorNames = async ($: any): Promise<string[]> => {
   }
 }
 /** Asks Claude's Spotify connector. The answer is undefined when it wants a sign-in or is not in this session. */
-const askSpotify = async ($: any, words: string): Promise<Found[] | undefined> => {
-  let heard: Found[] | undefined
+const callSpotify = async ($: any, tool: string, words: Record<string, unknown>): Promise<string | undefined> => {
+  let heard: string | undefined
   for (const server of await connectorNames($)) {
     let isSignIn = false
     try {
-      const answer = await $.mcp.call(server, 'search', { prompt: words.slice(0, 900), language: 'en-US', limit: 20 })
+      const answer = await $.mcp.call(server, tool, words)
       const text = (answer.content ?? []).map((block: any) => (block.type === 'text' ? block.text : '')).join('')
-      if (answer.isError !== true) heard = parseFound(text)
+      if (answer.isError !== true) heard = text
       isSignIn = /authenticat/i.test(text) && answer.isError === true
     } catch (error) {
       isSignIn = /authenticat/i.test(String(error))
@@ -1832,6 +1877,11 @@ const askSpotify = async ($: any, words: string): Promise<Found[] | undefined> =
   }
 
   return heard
+}
+const askSpotify = async ($: any, words: string): Promise<Found[] | undefined> => {
+  const heard = await callSpotify($, 'search', { prompt: words.slice(0, 900), language: 'en-US', limit: 20 })
+
+  return heard === undefined ? undefined : parseFound(heard)
 }
 
 // The player drives the Music or Spotify app with AppleScript, which only a Mac has. The system is read once (at
@@ -1851,7 +1901,98 @@ const onMac = async ($: any): Promise<boolean> => {
   return isMac
 }
 const NEEDS_MAC = "The player's buttons need a Mac: they drive the Music or Spotify app there. The theme and its bars still work here."
-const askMusic = async ($: any, script: string, ...words: string[]): Promise<string> => {
+/** The club DECKAMP's pages are staged in, in the colours of the skin that is on. */
+const clubNow = () => clubOf(ampPack, ampGround)
+
+// ---- Classic Winamp skins: any .wsz in ~/Music/Winamp Skins. Nothing is shipped with the plugin. '' is DECKAMP's own look. ----
+const OWN_LOOK = ''
+let skinFiles: string[] = []
+let skinsAt = 0
+let ampPack: SkinPack | undefined
+let skinsRead: Promise<void> | undefined
+let skinNote = ''
+const skinFolder = async ($: any): Promise<string> => `${(await $.env.get('HOME')) ?? ''}/Music/Winamp Skins`
+const listSkins = async ($: any): Promise<void> => {
+  skinsAt = Date.now()
+  try {
+    const all = (await $.fs.list(await skinFolder($))) as { name: string; kind: string }[]
+    skinFiles = all.filter(one => one.kind !== 'directory' && /^[^.].*\.wsz$/i.test(one.name)).map(one => one.name).sort((one, two) => one.localeCompare(two))
+  } catch {
+    skinFiles = []
+  }
+}
+/** Puts a skin on. False, and a line that says why, when it cannot be read; the look then stays as it is. */
+const wearSkin = async ($: any, file: string): Promise<boolean> => {
+  if (file === OWN_LOOK) {
+    ampPack = undefined
+    return true
+  }
+  let why = 'the skin could not be read'
+  try {
+    // The desktop app's own PATH may lack Homebrew's folder.
+    const run = 'PATH="/opt/homebrew/bin:/usr/local/bin:$PATH" exec node "$@"'
+    const done = await $.process.run(['/bin/sh', '-c', run, 'sh', `${$.plugin.root}/tools/skin-pack.mjs`, `${await skinFolder($)}/${file}`], { timeoutMs: 20000 })
+    const pack = done.exitCode === 0 ? parsePack(String(done.stdout ?? '')) : undefined
+    if (pack !== undefined) {
+      ampPack = pack
+      return true
+    }
+    why = String(done.stderr ?? '').trim().split('\n')[0]?.slice(0, 120) || why
+  } catch { /* the line below says it */ }
+  skinNote = `${file}: ${why}`
+
+  return false
+}
+/** Hands the ribbons, the app and the band the colours of the skin that is on, once for each change. Never from a drawing, which may write nothing. */
+let paintTold: string | undefined
+const tellPaint = async ($: any): Promise<void> => {
+  if (paintTold === (ampPack?.file ?? OWN_LOOK)) return
+  paintTold = ampPack?.file ?? OWN_LOOK
+  const { paint } = clubNow()
+  const next = ampPack === undefined ? null : paintIn({ file: ampPack.file, ...told(paint) })
+  if (JSON.stringify(next) === JSON.stringify((await read($, ampPaint)) ?? null)) return
+  await $.store.set(AMP_PAINT_KEY, next)
+  await update($, ampPaint, () => next)
+  if ((await chosen($)) === 'deckamp' && !(await read($, hasOther))) await putOn($, 'deckamp')
+}
+/** What the player needs before it is drawn: the skins there are, and the one that was on last time. */
+const readySkins = async ($: any): Promise<void> => {
+  // Two drawings at once wait for the same reading, so neither shows the wrong look.
+  skinsRead ??= (async () => {
+    await listSkins($)
+    const kept = await $.store.get('amp-skin')
+    if (typeof kept === 'string' && skinFiles.includes(kept)) await wearSkin($, kept)
+    if ((await $.store.get('amp-list')) === 'folded') isListShown = false
+    await loadKept($)
+  })()
+  await skinsRead.catch(() => {})
+  // A skin dropped in the folder later shows up by itself.
+  if (Date.now() - skinsAt > 20000) await listSkins($)
+}
+/** The next skin, or the one before; DECKAMP's own look is one of the round. One that cannot be read is passed over. */
+const turnSkin = async ($: any, by: 1 | -1): Promise<void> => {
+  await listSkins($)
+  skinNote = ''
+  const round = [OWN_LOOK, ...skinFiles]
+  let at = Math.max(0, round.indexOf(ampPack?.file ?? OWN_LOOK))
+  for (let tried = 0; tried < round.length; tried += 1) {
+    at = (at + by + round.length) % round.length
+    if (await wearSkin($, round[at] ?? OWN_LOOK)) break
+  }
+  await $.store.set('amp-skin', ampPack?.file ?? OWN_LOOK)
+  await tellPaint($)
+}
+
+/** Takes a classic skin off, for one of DECKAMP's own four. */
+const bareSkin = async ($: any): Promise<void> => {
+  ampPack = undefined
+  skinNote = ''
+  paintTold = OWN_LOOK
+  await $.store.set('amp-skin', OWN_LOOK)
+  await $.store.set(AMP_PAINT_KEY, null)
+}
+
+const askApp = async ($: any, argv: string[]): Promise<string> => {
   if (!(await onMac($))) {
     musicNote = NEEDS_MAC
 
@@ -1859,7 +2000,7 @@ const askMusic = async ($: any, script: string, ...words: string[]): Promise<str
   }
   const trouble = `${source === 'spotify' ? 'Spotify' : 'The Music app'} did not answer. If it keeps happening, look at Privacy & Security, Automation, in System Settings.`
   try {
-    const done = await $.process.run(['osascript', '-e', script, ...words], { timeoutMs: 45000 })
+    const done = await $.process.run(argv, { timeoutMs: 45000 })
     musicNote = done.exitCode === 0 || done.exitCode === undefined ? '' : trouble
 
     return String(done.stdout ?? '')
@@ -1868,6 +2009,23 @@ const askMusic = async ($: any, script: string, ...words: string[]): Promise<str
 
     return ''
   }
+}
+const askMusic = async ($: any, script: string, ...words: string[]): Promise<string> => askApp($, ['osascript', '-e', script, ...words])
+/** What the player says, and when. `isShared`: another open thread's look will do while it is fresh (music.ts, LOOK). */
+const lookAtPlayer = async ($: any, script: string, isShared: boolean): Promise<Song | undefined> => {
+  const file = `${(await $.env.get('HOME')) ?? ''}/.claude/deck-cache/song-${source ?? 'apple'}.txt`
+  if (isShared) {
+    try {
+      const { mtimeMs } = await $.fs.stat(file)
+      if (Math.abs(Date.now() - mtimeMs) < SHARED_MS) return parseSong(String(await $.fs.read(file)), mtimeMs)
+    } catch {
+      // nobody has looked yet
+    }
+  }
+  const out = await askApp($, ['/bin/sh', '-c', LOOK, 'look', file, script, isShared ? 'share' : 'now'])
+  const cut = out.indexOf('\n')
+
+  return parseSong(out.slice(cut + 1), Number(out.slice(0, cut)) * 1000 || Date.now())
 }
 /** Hands the song on to the backdrop and the band: only a change of song, of play and pause, or a jump in where it is. */
 const tellSong = async ($: any): Promise<void> => {
@@ -1880,8 +2038,8 @@ const tellSong = async ($: any): Promise<void> => {
   }
   await update($, playing, () => now)
 }
-const hearMusic = async ($: any, script: string): Promise<void> => {
-  const next = parseSong(await askMusic($, script), Date.now())
+const hearMusic = async ($: any, script: string, isShared = false): Promise<void> => {
+  const next = await lookAtPlayer($, script, isShared)
   const was = song
   if (!isChanged(was, next)) return
   song = next
@@ -1890,27 +2048,101 @@ const hearMusic = async ($: any, script: string): Promise<void> => {
   await update($, bakeRev, n => n + 1)
   if (line !== undefined && script === readNow() && isOver(was, next)) await stepLine($, 1)
 }
-const playLine = async ($: any, ids: string[], at: number): Promise<void> => {
-  line = { ids, at }
-  await hearMusic($, songNow(ids[at] ?? ''))
+const playLine = async ($: any, list: SongList): Promise<void> => {
+  line = list
+  await hearMusic($, songNow(list.songs[list.at]?.id ?? ''))
 }
 /** The next or previous song of the line. Shuffled, it is any other one. */
 const stepLine = async ($: any, by: number): Promise<void> => {
   if (line === undefined) return
-  const { ids, at } = line
-  const to = song?.isShuffled === true && ids.length > 1 ? (at + 1 + Math.floor(Math.random() * (ids.length - 1))) % ids.length : at + by
-  if (to < 0 || to >= ids.length) line = undefined
-  else await playLine($, ids, to)
+  const { songs: all, at } = line
+  const to = song?.isShuffled === true && all.length > 1 ? (at + 1 + Math.floor(Math.random() * (all.length - 1))) % all.length : at + by
+  if (to < 0 || to >= all.length) line = undefined
+  else await playLine($, { ...line, at: to })
+}
+/** The list the song that plays is in: the one the Deck plays, or the one the app told of. */
+const listNow = (): SongList | undefined => {
+  const id = song?.id ?? ''
+  if (id === '') return undefined
+  for (const list of [line, upcoming]) {
+    if (list === undefined) continue
+    if (list.songs[list.at]?.id === id) return list
+    // The next song of the same list, before the app has been asked again.
+    const after = list.songs.findIndex((one, at) => at > list.at && one.id === id)
+    const at = after >= 0 ? after : list.songs.findIndex(one => one.id === id)
+    if (at >= 0) return { ...list, at }
+  }
+
+  return undefined
+}
+/** Asks the app what it plays from, once for each song, and once more if it did not say. Trouble is no news here: the list then shows the song alone. */
+const hearNext = async ($: any): Promise<void> => {
+  const id = song?.id ?? ''
+  if (song === undefined || id === '' || tab !== 'songs' || !isListShown || nextAsked.isBusy) return
+  if (upcoming?.now === id || line?.songs[line.at]?.id === id) return
+  if (nextAsked.id === id && nextAsked.times >= 2) return
+  nextAsked = { id, times: nextAsked.id === id ? nextAsked.times + 1 : 1, isBusy: true }
+  let next: typeof upcoming
+  try {
+    if (source === 'spotify') {
+      const heard = await callSpotify($, 'get_queue', {})
+      next = heard === undefined ? undefined : parseQueue(heard, song)
+    } else {
+      // The first thread to notice a new song asks, and the others read its answer, as for the song itself (music.ts, LOOK).
+      const file = `${(await $.env.get('HOME')) ?? ''}/.claude/deck-cache/next-apple.txt`
+      try {
+        const { mtimeMs } = await $.fs.stat(file)
+        if (Math.abs(Date.now() - mtimeMs) < 60000) next = parseUpcoming(String(await $.fs.read(file)))
+      } catch {
+        // nobody has asked yet
+      }
+      if (next?.now !== id) {
+        const out = String((await $.process.run(['/bin/sh', '-c', LOOK, 'look', file, UPCOMING, 'share'], { timeoutMs: 20000 })).stdout ?? '')
+        next = parseUpcoming(out.slice(out.indexOf('\n') + 1))
+      }
+    }
+  } catch {
+    // it is asked once more at the next look
+  }
+  nextAsked = { ...nextAsked, isBusy: false }
+  if (next?.now === id) upcoming = next
+  await update($, bakeRev, n => n + 1)
 }
 const songRows = (list: readonly Found[]): Track[] => list.map(one => ({ id: `song-${one.id}`, name: one.name, note: one.artist }))
 const listOf = (folder: string): Playlist[] => playlists.filter(one => one.folder === folder)
+const listRow = (one: Playlist): Track => ({ id: `open-${one.id}`, name: one.isFolder ? `▸ ${one.name}` : one.name, note: one.isFolder ? `${listOf(one.id).length} inside` : '' })
 /** What the tab holds: the songs, or the folders and playlists. */
 const musicHeld = (): Track[] => {
   if (tab === 'search') return songRows(found)
   if (source === 'spotify') return spotifyLists.map(one => ({ id: `open-${one.id}`, name: one.name, note: '' }))
   if (opened !== undefined && !opened.isFolder) return songRows(songs)
 
-  return listOf(opened?.id ?? '').map(one => ({ id: `open-${one.id}`, name: one.isFolder ? `▸ ${one.name}` : one.name, note: one.isFolder ? `${listOf(one.id).length} inside` : '' }))
+  return listOf(opened?.id ?? '').map(listRow)
+}
+const EVERYTHING: Track = { id: 'go-everything', name: '▶ Shuffle all my songs', note: '' }
+/** The SONGS tab: what plays, where from, and what comes after it. With no music on, the playlists as they were last read; reading them afresh would open the Music app. */
+const songsNow = (): { rows: Track[]; now: string } => {
+  if (song === undefined || song.id === '') {
+    const held = source === 'spotify' ? spotifyLists.map(one => ({ id: `open-${one.id}`, name: one.name, note: '' })) : listOf('').map(listRow)
+    return { rows: [{ id: 'go-none', name: 'Nothing is playing', note: '' }, ...(source === 'spotify' ? [] : [EVERYTHING]), ...held.slice(0, SONGS_SHOWN - 2), { id: 'go-lists', name: held.length === 0 ? '▸ Look through my playlists' : '▸ All my playlists', note: '' }], now: '' }
+  }
+  const list = listNow()
+  if (list === undefined) {
+    const app = source === 'spotify' ? 'Spotify' : 'Music'
+    const isAsked = nextAsked.id === song.id && nextAsked.times >= 2 && !nextAsked.isBusy
+    return { rows: [{ id: 'go-now', name: song.name, note: song.artist }, { id: 'go-none', name: isAsked ? `${app} does not say what comes next` : 'Asking what comes next…', note: '' }], now: 'go-now' }
+  }
+  const from = Math.max(0, Math.min(list.at - 1, list.songs.length - SONGS_SHOWN))
+  const isKnown = list.count > 0
+  const songRow = (one: Found, i: number): Track => ({ id: `next-${from + i}`, name: isKnown ? `${list.first + from + i}. ${one.name}` : one.name, note: one.artist })
+
+  return {
+    rows: [
+      { id: list.listId === '' ? 'go-none' : `open-${list.listId}`, name: list.listId === '' ? list.title : `▸ ${list.title}`, note: !isKnown ? '' : song.isShuffled ? 'shuffled' : `${list.first + list.at} of ${list.count}` },
+      ...list.songs.slice(from, from + SONGS_SHOWN).map(songRow),
+    ],
+    now: `next-${list.at}`,
+  }
 }
 /** The list's rows: a page of what the tab holds, and a last row that turns the page. */
 const musicRows = (): Track[] => {
@@ -1919,7 +2151,7 @@ const musicRows = (): Track[] => {
   const head: Track[] =
     tab === 'search' ? (found.length > 1 ? [{ id: 'go-found', name: `▶ Play all ${found.length}`, note: '' }] : [])
     : source === 'spotify' ? []
-    : opened === undefined ? [{ id: 'go-everything', name: '▶ Shuffle all my songs', note: '' }]
+    : opened === undefined ? [EVERYTHING]
     : [{ id: 'go-back', name: `◀ ${playlists.find(one => one.id === opened?.folder)?.name ?? 'All playlists'}`, note: '' }, ...(opened.isFolder ? [] : [{ id: 'go-all', name: `▶ Play all of ${opened.name}`, note: '' }])]
   const rows = [...head, ...all.slice(listPage * ROWS_SHOWN, (listPage + 1) * ROWS_SHOWN)]
   if (pages > 1) rows.push({ id: 'go-more', name: listPage + 1 < pages ? 'More ▶' : 'Back to the first page', note: `${listPage + 1} of ${pages}` })
@@ -1932,11 +2164,18 @@ const musicRows = (): Track[] => {
 const keepPlaylists = async ($: any): Promise<void> => {
   const fresh = parsePlaylists(await askMusic($, PLAYLISTS))
   isLoading = false
-  if (fresh.length > 0) {
+  areListsRead = fresh.length > 0
+  if (areListsRead) {
     playlists = fresh
     await $.store.set('playlists', fresh)
   }
   await update($, bakeRev, n => n + 1)
+}
+/** The playlists as they were last time. This asks the Music app nothing. */
+const loadKept = async ($: any): Promise<void> => {
+  if (playlists.length > 0) return
+  const kept = await $.store.get('playlists')
+  if (Array.isArray(kept)) playlists = kept as Playlist[]
 }
 /** The playlists, as they were last time at once, and read afresh behind that. */
 const loadPlaylists = async ($: any): Promise<void> => {
@@ -1947,9 +2186,9 @@ const loadPlaylists = async ($: any): Promise<void> => {
     findNote = lists === undefined ? SIGN_IN : ''
     return
   }
-  if (playlists.length > 0 || isLoading) return
-  const kept = await $.store.get('playlists')
-  if (Array.isArray(kept)) playlists = kept as Playlist[]
+  if (areListsRead) return
+  areListsRead = true
+  await loadKept($)
   isLoading = playlists.length === 0
   void keepPlaylists($)
 }
@@ -1966,23 +2205,36 @@ const tracksOf = (list: readonly DeckSlot[]): Track[] =>
 // The page that shows when none is held: the one the rotation is on.
 const turningTo = (list: readonly DeckSlot[], index: number): string => list[((index % list.length) + list.length) % list.length]?.kind ?? ''
 
-const playerMenu = (ui: any, list: readonly DeckSlot[], now: string, isHeld: boolean, onSearch: (words: string) => void): any => {
+const playerMenu = (ui: any, list: readonly DeckSlot[], now: string, isHeld: boolean, onSearch: (words: string) => void, pageName = 'Just the scene'): any => {
   const { Box, Client, Svg } = ui
   const tracks = tracksOf(list)
-  const isDeck = tab === 'deck'
-  const rows = isDeck ? tracks : musicRows()
-  const at = tracks.findIndex(one => one.id === now)
-  const track = tracks[at]
-  const playing = song !== undefined && song.id !== '' ? `${song.artist === '' ? '' : `${song.artist} - `}${song.name}` : track === undefined ? 'Just the scene' : `${at + 1}. ${track.name}${track.note === '' ? '' : ` - ${short(track.note, 60)}`}`
+  const { rows, now: rowNow } = tab === 'songs' ? songsNow() : { rows: musicRows(), now: `song-${song?.id ?? ''}` }
+  const rowsAlt = rows.map((one, row) => (tab === 'songs' ? `${one.id === rowNow ? 'Now: ' : ''}${one.name}` : `${row + 1}. ${one.name}`)).join(', ')
+  const track = tracks.find(one => one.id === now)
+  const playing = song !== undefined && song.id !== '' ? `${song.artist === '' ? '' : `${song.artist} - `}${song.name}` : track === undefined ? pageName : `${track.name}${track.note === '' ? '' : ` - ${short(track.note, 60)}`}`
+  const isStill = song === undefined || song.id === '' ? isHeld : !song.isPlaying
+  const note = musicNote !== '' ? musicNote : findNote !== '' ? findNote : skinNote
+  if (ampPack !== undefined) {
+    return skinnedMenu(ui, ampPack, { playing, isHeld: isStill, isWin, song, source: source ?? 'apple', waiting: 0, isListShown, isMixerShown, mix, tab, rows, now: rowNow, rowsAlt, note, onSearch })
+  }
+  const hasSkins = skinFiles.length > 0
   let edge = 0
 
   return (
     <Box flexDirection="column" alignItems="center" rowGap={0}>
       <Box flexDirection="column" flexShrink={0}>
-        <Svg source={playerTop(playing, song === undefined || song.id === '' ? isHeld : !song.isPlaying, 0, isWin, song, Date.now(), source)} alt={`Playing: ${playing}`} />
+        <Svg source={calm(playerTop(playing, isStill, 0, isWin, song, Date.now(), source, hasSkins))} alt={`Playing: ${playing}`} />
         {/* The volume and the song's place, over the drawn sliders. */}
         <Box position="absolute" top={0} bottom={0} left={0} right={0} flexDirection="column">
-          <Box height="42%" />
+          {hasSkins ? (
+            <Box height="17%" flexDirection="row" alignItems="stretch">
+              <Box width="82%" />
+              <Box key="area-skin" width="16%" flexDirection="column" hover={{ backgroundColor: '#ffffff20' }}>
+                <Client key="press-skin" module="./hit.tsx" flexGrow={1} />
+              </Box>
+            </Box>
+          ) : null}
+          <Box height={hasSkins ? '25%' : '42%'} />
           <Box height="18%" flexDirection="row" alignItems="stretch">
             <Box width="70%" />
             <Box key="area-apple" width="11%" flexDirection="column" hover={{ backgroundColor: '#ffffff20' }}>
@@ -2049,9 +2301,10 @@ const playerMenu = (ui: any, list: readonly DeckSlot[], now: string, isHeld: boo
           </Box>
         </Box>
       ) : null}
-      {isListShown ? (
+      {/* The tabs stay when PL folds the list, so any of them opens it again. */}
+      {'Client' in ui ? (
         <Box flexDirection="column" flexShrink={0}>
-          <Svg source={tabStrip(tab)} alt={TABS.map(([, name]) => name).join(', ')} />
+          <Svg source={tabStrip(isListShown ? tab : '')} alt={TABS.map(([, name]) => name).join(', ')} />
           <Box position="absolute" top={0} bottom={0} left={0} right={0} flexDirection="row" alignItems="stretch">
             <Box width="2%" />
             {TABS.map(([id]) => (
@@ -2073,7 +2326,7 @@ const playerMenu = (ui: any, list: readonly DeckSlot[], now: string, isHeld: boo
       ) : null}
       {isListShown ? (
         <Box flexDirection="column" flexShrink={0}>
-          <Svg source={listRows(rows, isDeck ? now : `song-${song?.id ?? ''}`, isDeck)} alt={rows.map((one, row) => `${row + 1}. ${one.name}`).join(', ')} />
+          <Svg source={listRows(rows, rowNow)} alt={rowsAlt} />
           <Box position="absolute" top={0} bottom={0} left={0} right={0} flexDirection="column" alignItems="stretch">
             {rows.map(one => (
               // A click area is never shorter than a line of text. In a narrow pane the rows are, so each one cuts its own off.
@@ -2084,8 +2337,8 @@ const playerMenu = (ui: any, list: readonly DeckSlot[], now: string, isHeld: boo
           </Box>
         </Box>
       ) : null}
-      {isListShown ? <Svg source={listFoot()} alt="" /> : null}
-      {musicNote === '' && findNote === '' ? null : <ui.Text color="warning">{musicNote === '' ? findNote : musicNote}</ui.Text>}
+      <Svg source={listFoot()} alt="" />
+      {note === '' ? null : <ui.Text color="warning">{note}</ui.Text>}
     </Box>
   )
 }
@@ -2110,20 +2363,37 @@ const searchMusic = async ($: any, words: string): Promise<void> => {
   await update($, bakeRev, n => n + 1)
 }
 
-const pressPlayer = async ($: any, element: string, x: number, y: number): Promise<void> => {
+/** Turns to a page of the Deck's menu; the inbox is a pane of its own. */
+const openPage = async ($: any, k: string): Promise<void> => {
+  if (k === 'inbox') await $.command.run({ command: 'inbox', args: '' })
+  else await update($, paneKind, () => k)
+}
+/** PL folds the list away and opens it, and a new thread's Deck finds it as it was left. */
+const foldList = async ($: any, isFolded: boolean): Promise<void> => {
+  isListShown = !isFolded
+  await $.store.set('amp-list', isFolded ? 'folded' : 'open')
+}
+/** The songs of a search or a playlist, to be played one after another from the first. */
+const lineOf = (all: Found[]): SongList => ({ title: tab === 'search' ? 'Found songs' : (opened?.name ?? ''), listId: tab === 'search' ? '' : (opened?.id ?? ''), first: 1, count: all.length, songs: all, at: 0 })
+const pressPlayer = async ($: any, element: string, atX: number, atY: number): Promise<void> => {
+  const [, page] = /^(?:crew|page)-([a-z]+)$/.exec(element) ?? []
+  if (page !== undefined) return openPage($, page)
+  const [x, y] = ampPack === undefined ? [atX, atY] : skinPlace(element, atX, atY)
   const [, kind = '', id = ''] = /^(press|track|tab|band)-(.+)$/.exec(element) ?? []
-  const [, what = '', which = ''] = /^(go|open|song)-(.+)$/.exec(id) ?? []
+  const [, what = '', which = ''] = /^(go|open|song|next)-(.+)$/.exec(id) ?? []
   const show = async (next: string): Promise<void> => {
     if (next === 'lists' && tab === 'lists') opened = undefined
     tab = next
     listPage = 0
     findNote = ''
-    isListShown = true
+    if (!isListShown) await foldList($, false)
     if (tab === 'lists') await loadPlaylists($)
   }
 
   await loadSource($)
-  if (id === 'apple' || id === 'spotify') {
+  // In a skin the name has an arrow at each end; the left one goes back.
+  if (id === 'skin') await turnSkin($, ampPack !== undefined && x < 0.2 ? -1 : 1)
+  else if (id === 'apple' || id === 'spotify') {
     if (id !== source) {
       // Two songs at once is nobody's idea of music.
       if (song?.isPlaying === true) await askMusic($, actNow('pause'))
@@ -2131,6 +2401,7 @@ const pressPlayer = async ($: any, element: string, x: number, y: number): Promi
       song = undefined
       await tellSong($)
       line = undefined
+      upcoming = undefined
       opened = undefined
       found = []
       listPage = 0
@@ -2142,20 +2413,25 @@ const pressPlayer = async ($: any, element: string, x: number, y: number): Promi
     }
   } else if (kind === 'tab') await show(id)
   else if (kind === 'band') mix = { ...mix, bands: mix.bands.map((level, band) => (band === Number(id) ? 12 - y * 24 : level)) }
-  else if (kind === 'track' && what === '') await update($, paneKind, () => id)
+  else if (which === 'lists' && what === 'go') await show('lists')
   else if (source === 'spotify' && (what === 'open' || (what === 'song' && !isSong(which)))) {
     // A playlist, an album or an artist plays as a whole.
     line = undefined
     await hearMusic($, songNow(which))
   } else if (what === 'open') {
-    opened = playlists.find(one => one.id === which)
+    // The list that plays can be newer than the playlists as they were last read.
+    opened = playlists.find(one => one.id === which) ?? { id: which, name: listNow()?.title ?? 'Playlist', folder: '', isFolder: false }
     listPage = 0
+    if (tab === 'songs') await show('lists')
     songs = opened === undefined || opened.isFolder ? [] : parseSongs(await askMusic($, songsScript(which) ?? readScript))
   } else if (what === 'song') {
-    const ids = (tab === 'search' ? found : songs).map(one => one.id).filter(one => source !== 'spotify' || isSong(one))
-    await playLine($, ids, Math.max(0, ids.indexOf(which)))
+    const all = (tab === 'search' ? found : songs).filter(one => source !== 'spotify' || isSong(one.id))
+    await playLine($, { ...lineOf(all), at: Math.max(0, all.findIndex(one => one.id === which)) })
+  } else if (what === 'next') {
+    const list = listNow()
+    if (list?.songs[Number(which)] !== undefined) await playLine($, { ...list, at: Number(which) })
   } else if (which === 'back') opened = playlists.find(one => one.id === opened?.folder)
-  else if (which === 'found') await playLine($, found.map(one => one.id).filter(one => source !== 'spotify' || isSong(one)), 0)
+  else if (which === 'found') await playLine($, lineOf(found.filter(one => source !== 'spotify' || isSong(one.id))))
   else if (which === 'everything') {
     line = undefined
     await hearMusic($, actNow('everything'))
@@ -2164,7 +2440,7 @@ const pressPlayer = async ($: any, element: string, x: number, y: number): Promi
   else if (which === 'all') {
     line = undefined
     await hearMusic($, playlistScript(opened?.id ?? '') ?? readScript)
-  } else if (id === 'list') isListShown = !isListShown
+  } else if (id === 'list') await foldList($, isListShown)
   else if (id === 'mixer') isMixerShown = !isMixerShown
   else if (id === 'mixon') mix = { ...mix, isOn: !mix.isOn }
   else if (id === 'presets') {
@@ -2179,6 +2455,7 @@ const pressPlayer = async ($: any, element: string, x: number, y: number): Promi
   }
   if (which === 'back') listPage = 0
   await update($, bakeRev, n => n + 1)
+  void hearNext($).catch(() => {})
 }
 
 const drawPage = async ($: any, e: any, isThemed: boolean): Promise<any> => {
@@ -2235,9 +2512,11 @@ const drawPage = async ($: any, e: any, isThemed: boolean): Promise<any> => {
       </Box>
     </Box>
   )
-  const isPlayer = isThemed && skinOf.id === 'deckamp' && 'Client' in ui
+  // DECKAMP's own menu is a music club in the colours of the skin that is on (club.ts), with the player under it.
+  const isPlayer = isThemed && skinOf.id === 'deckamp' && 'Client' in ui && Svg !== undefined && e.surface !== 'terminal'
+  if (isPlayer) await readySkins($)
   // Three big buttons, and under them the pages of the one you are in. The terminal draws no pictures: it keeps the links.
-  const kit = isThemed ? kitOf(skinOf.id, skinOf.key) : undefined
+  const kit = isPlayer ? clubNow().kit : isThemed ? kitOf(skinOf.id, skinOf.key) : undefined
   const inboxNeed = hasInbox ? (await read($, inboxItems)).filter(i => i.label === 'needs-reply' || i.label === 'needs-action').length : 0
   const page = (k: string, name: string, art: string, count = 0): MenuPage => ({ k, name, art, count, isOff: false })
   const days = (rows: readonly (readonly [DeckSlot['kind'], string, string])[]): MenuPage[] => rows.filter(([k]) => list.some(one => one.kind === k)).map(([k, name, art]) => page(k, name, art))
@@ -2250,15 +2529,20 @@ const drawPage = async ($: any, e: any, isThemed: boolean): Promise<any> => {
       page('themes', 'Themes', 'palette'), ...(isThemed ? [page('scene', 'Scene', 'night')] : []), ...(isStadium ? [page('stadium', 'Stadium', 'football')] : []), ...(isReef ? [page('tank', 'Tank', 'fish')] : []),
     ]),
   ]
-  const pressMenu = (k: string): void => {
-    if (k === 'inbox') void $.command.run({ command: 'inbox', args: '' })
-    else void update($, paneKind, () => k)
-  }
+  const pressMenu = (k: string): void => void openPage($, k)
   const ownMenu = Svg === undefined || e.surface === 'terminal' || !('Button' in ui) ? plainTabs : houseMenu(ui, groups, special === '' ? s.kind : special, isThemed && skinOf.skin?.isLight === true, pressMenu, kit)
-  // The player's menu stands alone: no Plain menu link, to give its line back.
-  const tabs = !isPlayer ? ownMenu : playerMenu(ui, list, special === '' ? s.kind : special, want !== '', words => void searchMusic($, words))
-  // The staged pages: a scene with little Claude and a friend on top, cards below. DECKAMP keeps its drawn pages.
-  const isStaged = Svg !== undefined && !(isThemed && skinOf.id === 'deckamp')
+  // In DECKAMP the band stands on the player, in the place of the big buttons.
+  const pageNow = special === '' ? s.kind : special
+  const crew = { mood: inboxNeed > 0 ? 'asks' : 'busy', isPlaying: song?.isPlaying === true, isWin, bpm: song?.bpm ?? 0 } as const
+  const deckamp = (): any => (
+    <Box flexDirection="column" alignItems="center" rowGap={0} flexShrink={0}>
+      {crewMenu(ui, clubNow(), groups, pageNow, crew)}
+      {playerMenu(ui, list, pageNow, want !== '', words => void searchMusic($, words), groups.flatMap(one => one.pages).find(one => one.k === pageNow)?.name)}
+    </Box>
+  )
+  const tabs = isPlayer ? deckamp() : ownMenu
+  // The staged pages: a scene with little Claude and a friend on top, cards below. DECKAMP has them where it has its player.
+  const isStaged = Svg !== undefined && !(isThemed && skinOf.id === 'deckamp' && kit === undefined)
   const stageLook = { isThemed, isLight: isThemed && skinOf.skin?.isLight === true, kit }
   const onStage = (kind: StageKind, kids: any[]): any => (
     <Box flexDirection="column" padding={2} rowGap={1.25} backgroundColor={paneTint(TONES[kind].ground, isThemed)} minHeight="100%">
@@ -2604,6 +2888,7 @@ const run_deckamp = async ($: any, e: { args: string }): Promise<any> => {
   const skin = DECKAMP_SKINS.find(id => id === word || PAINTS[id].title.toLowerCase() === word)
   if (skin === undefined) return answer($, 'deckamp', e.args)
   await $.store.set('deckamp-skin', skin === 'classic' ? null : skin)
+  await bareSkin($)
   await loadAmp($)
   const done = await answer($, 'deckamp', '')
   await update($, bakeRev, n => n + 1)
@@ -3028,7 +3313,7 @@ export const register: Register = on => {
       description: 'Opens the Deck. Also: /deck home <city>, refresh, shuffle, next, strip, off; diag checks why a theme shows nothing.',
     })
     for (const look of Object.values(LOOKS).filter(one => !['vegas', 'frozen', 'googie', 'code-rain', 'deckamp', 'antfarm', 'cutline', 'reef', 'patisserie', 'paper', 'aurora', 'ember', 'semicolony', 'sparkle'].includes(one.command))) await reg($, { name: look.command, description: `${look.title} behind the chat. Add "off" to turn it off.` })
-    await reg($, { name: 'deckamp', description: 'DECKAMP: an old-school player spectrum behind the chat that keeps the tempo of the song playing, and the Deck as the player. Also: a skin (classic, sunset, glacier, ember); off.', argumentHint: '[classic|sunset|glacier|ember|off]' })
+    await reg($, { name: 'deckamp', description: 'DECKAMP: slow ribbons of light behind the chat that drift with the song playing, and the Deck as the player. Also: a skin (classic, sunset, glacier, ember); off.', argumentHint: '[classic|sunset|glacier|ember|off]' })
     await reg($, { name: 'aurora', description: 'Aurora Borealis behind the chat: northern lights, brighter while Claude works, a falling star when it is your turn. Also: original or remix; a colour (classic, pink, violet, cyan, amber, green); fireworks; off.', argumentHint: '[original|remix|classic|pink|violet|cyan|amber|green|fireworks|off]' })
     await reg($, { name: 'ember', description: 'Ember Hearth behind the chat: Original, a warm glow with embers rising, or Remix, a fireplace with a sleeping cat. Also: original or remix; a colour (classic, pink, violet, cyan, amber, green); fireworks; off.', argumentHint: '[original|remix|classic|pink|violet|cyan|amber|green|fireworks|off]' })
     await reg($, { name: 'semicolony', description: 'Semicolony behind the chat: a specimen sheet where code punctuation lives as small creatures, in focus under a loupe at your pointer. Also: a colour (classic, pink, violet, cyan, amber, green); fireworks; off.', argumentHint: '[classic|pink|violet|cyan|amber|green|fireworks|off]' })
@@ -3092,15 +3377,22 @@ export const register: Register = on => {
     void onMac($)
     // The player follows the Music app while it can be seen, or while it has songs lined up. Only a Mac has one to
     // follow: anywhere else the look does nothing and starts nothing.
+    // One look at a time, and one for all open threads together; the thread that plays a line of songs keeps its own time.
+    let isLooking = false
     $.clock.every(4000, () => {
-      if (isMac === false) return
+      if (isMac === false || isLooking) return
+      isLooking = true
       void (async () => {
         // DECKAMP behind the chat follows the song even with the Deck closed.
         const isAmpOn = (await read($, themeNow)) === 'deckamp'
         if (line === undefined && skinOf.id !== 'deckamp' && !isAmpOn) return
-        if (line === undefined && !isAmpOn && !(await $.ui.panes()).some(pane => pane.id === SLOT_PANE && pane.isShown)) return
+        const isPaneUp = (await $.ui.panes()).some(pane => pane.id === SLOT_PANE && pane.isShown)
+        if (line === undefined && !isAmpOn && !isPaneUp) return
+        // The ribbons behind the chat take the skin's colours, once the pane has read which one is on.
+        if (skinsRead !== undefined) await skinsRead.then(() => tellPaint($)).catch(() => {})
         await loadSource($)
-        await hearMusic($, readNow())
+        await hearMusic($, readNow(), line === undefined)
+        if (isPaneUp) void hearNext($).catch(() => {})
         // The next song starts as this one ends, not at the next look.
         const left = song === undefined || !song.isPlaying || song.length === 0 ? 99 : song.length - secondsIn(song, Date.now())
         if (line !== undefined && left < 5 && !isEnding) {
@@ -3113,7 +3405,9 @@ export const register: Register = on => {
             if (song !== undefined && song.isPlaying && song.id === last && song.length - secondsIn(song, Date.now()) < 2) await stepLine($, 1)
           })
         }
-      })()
+      })().finally(() => {
+        isLooking = false
+      })
     })
 
     return started
@@ -3341,12 +3635,17 @@ export const register: Register = on => {
         </Shader>
       )
     }
-    if (e.props.scene === JACKPOT) {
-      return <Svg isInteractive alt="Jackpot: the spectrum climbs, the word lights up, and a llama trots by" source={deckampScene(layout, false, await read($, win), { skin: await read($, amp), song: songOf(await read($, playing)) })} />
-    }
-    // DECKAMP: the spectrum alone, in its skin, dancing at the song's tempo and still while it is paused. The Deck is the player.
+    // DECKAMP: ribbons of light that drift with the song. A win and /fireworks are one show, played by the ribbons themselves;
+    // where no shader plays, the still stands and the player and the band tell of the win.
     if (e.props.scene === 'deckamp') {
-      return <Svg isInteractive alt={LOOKS.deckamp.alt} source={deckampScene(layout, false, undefined, { skin: await read($, amp), song: songOf(await read($, playing)) })} />
+      const still = <Svg isInteractive alt={LOOKS.deckamp.alt} source={ribbonScene(await ribbonPaint($))} />
+      const prize = await read($, won)
+      if (Shader === undefined) return still
+      return (
+        <Shader module="./ribbons/scene.ts" values={ribbonKnobs(songOf(await read($, playing)), isWonNow(prize))}>
+          {still}
+        </Shader>
+      )
     }
     const look = isName(e.props.scene) ? LOOKS[e.props.scene] : undefined
 

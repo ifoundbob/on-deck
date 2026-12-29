@@ -22,6 +22,8 @@ export type Kit = {
   /** Outdoors at night, down to the floor line; `behind` goes between the sky and what stands in front of it. */
   out: (h: number, floor: number, behind?: string) => string
   room: (h: number, floor: number) => string
+  /** For a serious day, where the theme's own room and clothes would not do. */
+  hush?: { room: (h: number, floor: number) => string; wear: string; pal: string }
   /** In front of the real weather: the ground they stand on, from the floor line down. */
   ground: (h: number, floor: number) => string
   board: (x: number, y: number, w: number, h: number) => string
@@ -33,6 +35,8 @@ export type Kit = {
   isCaps: boolean
   accent: string
   second: string
+  /** Behind white words, where the accent is too light for them. */
+  header?: string
   wood: string
   light: string
   post: string
@@ -167,11 +171,11 @@ const vegas = (): Kit => {
         const isAsking = id === 'today' && mood === 'asks'
         const back = `${R(0, 0, 108, 64, 'url(#n)')}<g transform="translate(-37 -25) scale(.4)">${stars(16, 336, 130, 6)}${strip(190)}</g>${R(0, 51, 108, 14, '#1c1230')}${R(0, 51, 108, 1, PINK)}${runningBulbs()}`
 
-        return play({ away: awayTile(this), back, defs: fade('n', [[0, '#120828'], [0.62, '#3c1650'], [1, '#7a2a5c']]), plate: R(0, 61.5, 108, 21, '#b3122f') + R(0, 61.5, 108, 1.4, GOLD), line: GOLD, rx: 14, moves: RUNNING }, vegasAct(id, isAsking, DEALER, SHOWGIRL, helm('#d99a2b', '#2f3540')), isNow, mood, isAsking)
+        return play({ away: awayTile(this), back, defs: fade('n', [[0, '#120828'], [0.62, '#3c1650'], [1, '#7a2a5c']]), plate: R(0, 61.5, 108, 21, '#b3122f') + R(0, 61.5, 108, 1.4, GOLD), line: GOLD, rx: 14, moves: RUNNING }, vegasAct(id, isAsking, DEALER, SHOWGIRL, ELVIS), isNow, mood, isAsking)
       },
     },
     bubble: { fill: '#fff8ea', ink: '#3a1420', edge: '' },
-    wears: { lead: DEALER, pilot: TOPHAT, painter: SHOWGIRL, guide: HATS.shades + TOPHAT, singer: ELVIS, chef: chefIn(RED), gazer: ELVIS, sun: HATS.shades, fan: helm('#d99a2b', '#2f3540'), curator: SHOWGIRL },
+    wears: { lead: DEALER, pilot: TOPHAT, painter: SHOWGIRL, guide: HATS.shades + TOPHAT, singer: ELVIS, chef: chefIn(RED), gazer: ELVIS, sun: HATS.shades, fan: ELVIS, curator: SHOWGIRL },
     pal: COWBOY,
     defs: fade('n', [[0, '#120828'], [0.62, '#4a1a5e'], [1, '#b8406a']]) + fade('sh', [[0, '#000', 0], [1, '#12020a', 0.55]]),
     out: (h, floor, behind = '') => R(0, 0, 340, h, 'url(#n)') + stars(30, 336, floor * 0.5, 6) + behind + strip(floor) + ground(h, floor),

@@ -22,7 +22,7 @@ import type { RugbyGame } from './rugby'
 import { rugbyBoard, rugbyLine, rugbyScene } from './rugbyfield'
 import { parseSoccer, pitchViewAt } from './soccer'
 import type { PitchGame } from './soccer'
-import { boardOf, earlierOf, getJson, scheduleOf, slateEvery, summaryOf } from './source'
+import { boardOf, earlierOf, scheduleOf, sharedJson, slateEvery, summaryOf } from './source'
 import type { Kind } from './leagues'
 import { LEAGUES, SHELVES, SPORTS, fanFor, kindOfSport, leagueNamed, shelfLabel, teamFor } from './leagues'
 import { fieldScene } from './field'
@@ -267,7 +267,7 @@ async function follow($: EngineInterface, sport: Sport, team: string, replay: bo
       await update($, view, () => ({ ...EMPTY, sport, note }))
       return note
     }
-    const got = readGame(await getJson($, summaryOf(sport, id)), sport, id)
+    const got = readGame(await sharedJson($, summaryOf(sport, id), 9000), sport, id)
     if (turn !== pick) return ''
     if (got === undefined) throw new Error('the game feed could not be read')
     gameId = id
@@ -309,7 +309,7 @@ async function ask($: EngineInterface): Promise<void> {
   const id = gameId
   const { sport } = game
   try {
-    const got = readGame(await getJson($, summaryOf(sport, id)), sport, id)
+    const got = readGame(await sharedJson($, summaryOf(sport, id), 9000), sport, id)
     // a thin copy of a live game is passed over, but not for ever
     if (got !== undefined && game !== undefined && id === gameId && !isReplay && isThin(game.steps, got.steps) && thin < 20) thin += 1
     else if (got !== undefined && id === gameId && !isReplay) {

@@ -3,7 +3,8 @@ declare module 'claude-code' {
     'on-deck-band': { isOn: boolean; scene: string; depth: number }
     // The Deck's, read only: the hour Vegas is held at ('auto' for the clock). Absent where the Deck is not loaded.
     'on-deck': { vegasHour: 'auto' | 'day' | 'dusk' | 'night'; vegasPhase: 'day' | 'dusk' | 'night' | null; rain: { ink: 'green' | 'red' | 'cyan' | 'amber' | 'violet' | 'pink'; pace: 'calm' | 'steady' | 'urgent'; toy: boolean }
-      amp: 'classic' | 'sunset' | 'glacier' | 'ember'; farmHour: number; party: number
+      // DECKAMP: its own look, the colours of the classic Winamp skin it wears (null: none), and what was just won
+      amp: 'classic' | 'sunset' | 'glacier' | 'ember'; ampPaint: { file: string; night: string; accent: string; second: string; bright: string; glass: string; ink: string; bars: readonly [string, string, string] } | null; won: { what: string; at: number } | null; farmHour: number; party: number
       busy: number
       auroraColor: string; auroraStyle: string; emberColor: string; emberStyle: string; sparkleColor: string; sparkleStyle: string; semiColor: string
       // the Pâtisserie's moods and settings
