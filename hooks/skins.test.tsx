@@ -1,6 +1,6 @@
 import { expect, test } from 'claude-code/testing'
 import { calm } from './calm'
-import { lineAreas } from './club'
+import { lineAreas, skinLine } from './club'
 import { KEYS_TALL, TOP_TALL, playerTop } from './player'
 import { MAIN_AREAS, MAIN_TALL, MIXER_AREAS, TAB_AREAS, parsePack, skinMain, skinPlace, spelled } from './skinned'
 
@@ -120,6 +120,19 @@ test('the skins go round: the own look, each skin that can be read, and back', a
   // Nothing of this is the Music app's business.
   expect(sent.length).toBe(0)
   await deck.close()
+})
+
+test('a long skin name takes the room of the word SKIN, and only a longer one is cut', () => {
+  const box = (name: string): { hasWord: boolean; shown: string } => {
+    const drawn = skinLine({ kit: { menu: { tile: '#000', text: '#fff', now: '#0f0', nowText: '#000' } } } as any, name, 'apple', true)
+
+    return { hasWord: drawn.includes('>SKIN<'), shown: /y="16\.8"[^>]*>([^<]*)</.exec(drawn)?.[1] ?? '' }
+  }
+  for (const name of ['Alpha', 'Glowing Tube Radio', 'Kitchen Radio Set v5.5']) expect(box(name)).toEqual({ hasWord: true, shown: name })
+  for (const name of ['Wrist Radio 3000 in Green v4', 'Night-Drive-by-Some-Person']) expect(box(name)).toEqual({ hasWord: false, shown: name })
+  expect(box('An Unreasonably Long Winamp Skin Name v2')).toEqual({ hasWord: false, shown: 'An Unreasonably Long Wina…' })
+  // wide letters are cut sooner than narrow ones
+  expect(box('W'.repeat(40)).shown.length < box('i'.repeat(60)).shown.length).toBe(true)
 })
 
 test('the skins are turned in one spot: the line under the player is the same in every look, at the same height', async ($, on) => {

@@ -232,6 +232,21 @@ export const nameAreas = (member: Member): Area[] => {
 
 // ---- the line between the player and its equalizer, the same in every look: which app plays, and the skins
 export const LINE_TALL = 26
+// how wide bold letters come out, in sizes of the letter: the drawing cannot measure them
+const BOLD: readonly (readonly [RegExp, number])[] = [
+  [/\p{Extended_Pictographic}/u, 1.5], [/[MWm@%…]|[^\u0000-\u2e7f]/u, 1.02], [/[A-Zw&+]/, 0.75], [/[ijlI.,'!:| ]/, 0.32], [/[ftr()[\]]/, 0.44], [/-/, 0.5], [/[acekxyzsv]/, 0.6],
+]
+const boldWide = (text: string): number => [...text].reduce((sum, ch) => sum + (BOLD.find(([kind]) => kind.test(ch))?.[1] ?? 0.66), 0)
+/** The skin's name between the arrows. A long one takes the room of the word SKIN too, and only a longer one is cut. */
+const skinName = (name: string, text: string): string => {
+  const size = [10.8, 9.6].find(one => boldWide(name) * one <= 128)
+  if (size !== undefined) return `<g opacity=".7">${T(148, 16.4, 8, 'SKIN', text, 'start', SANS, 700)}</g>` + T(238, 16.8, size, name, text, 'middle', SANS, 700)
+  const fits = (one: string): boolean => boldWide(one) * 9.6 <= 158
+  const letters = [...name]
+  while (letters.length > 0 && !fits(`${letters.join('').trimEnd()}…`)) letters.pop()
+
+  return T(224.5, 16.8, 9.6, fits(name) ? name : `${letters.join('').trimEnd()}…`, text, 'middle', SANS, 700)
+}
 export const skinLine = ({ kit }: Club, name: string, source: string, hasSkins: boolean): string => {
   const { tile, text, now: lit, nowText } = kit.menu
   const app = (id: string, title: string, x: number, wide: number): string =>
@@ -243,7 +258,7 @@ export const skinLine = ({ kit }: Club, name: string, source: string, hasSkins: 
     app('apple', 'APPLE', 8, 44) + app('spotify', 'SPOTIFY', 54, 56) +
     (hasSkins
       ? R(116.6, 3.6, 215.8, LINE_TALL - 7.2, 'none', `rx="2.500" stroke="${lit}" stroke-width="1.2"`) + arrow(117, 'M132.500 8.500V17.500L125 13Z') + arrow(308, 'M316.500 8.500V17.500L324 13Z') +
-        `<g opacity=".7">${T(148, 16.4, 8, 'SKIN', text, 'start', SANS, 700)}</g>` + T(238, 16.8, name.length > 21 ? 9.6 : 10.8, name.length > 26 ? `${name.slice(0, 25).trimEnd()}…` : name, text, 'middle', SANS, 700)
+        skinName(name, text)
       : `<g opacity=".7">${T(225, 16.4, 9, 'Skins go in Music/Winamp Skins', text, 'middle', SANS, 600)}</g>`) + '</svg>'
   )
 }
