@@ -14,7 +14,7 @@ export type DeckSlot = {
   body: string
   links: { label: string; url: string }[]
   footer: string
-  events?: { year: number; text: string }[]
+  events?: { year: number; text: string; url?: string; place?: string }[]
   entry?: { word: string; part: string; meaning: string; origin: string; use: string }
   quote?: { text: string; who: string; source: string }
   agenda?: { written: string; events: DeckEvent[] }

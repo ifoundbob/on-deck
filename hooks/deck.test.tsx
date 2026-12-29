@@ -188,7 +188,8 @@ for (const hasCalendar of [true, false]) {
       state.paneKind = kind
       const ui = await $.ui.mount(PANE)
       const drawn = await ui.findAll({ type: 'Svg' })
-      expect(drawn.length).toBe(kind === 'calendar' && !hasCalendar ? 1 : 2)
+      // the line in the menu and the page's scene; the calendar adds a leaf for each day, or has no scene when there is none
+      expect(drawn.length).toBe(kind !== 'calendar' ? 2 : hasCalendar ? 4 : 1)
       await ui.unmount()
     }
 

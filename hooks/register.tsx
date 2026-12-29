@@ -36,6 +36,12 @@ import {
   SPARKLE_AMBER_COLORS, SPARKLE_CYAN_COLORS, SPARKLE_GREEN_COLORS, SPARKLE_ORIGINAL_COLORS, SPARKLE_PINK_COLORS, SPARKLE_VIOLET_COLORS,
 } from './colors'
 import { PATISSERIE_PROBLEMS } from './colors'
+import { kitOf } from './kits'
+import { isGrave } from './scenes'
+import { TONES, drawCalendar, drawDay, drawGallery, drawQuote, drawSky, drawWord, themeFrame, weatherLine } from './stage'
+import type { StageKind } from './stage'
+import { FRESH_MS, alertsUrl, readAlerts, readWeather, weatherUrl } from './weather'
+import type { Weather } from './weather'
 import type { DeckPlaying, LiveSky, PaperSettings, PatisserieSettings, ReefSettings, SphereShow, VegasHold, VegasPhase } from '../types'
 import type { DeckEvent, DeckLimit, DeckSlot, DeckUsage, DeckView } from '../types'
 
@@ -48,6 +54,12 @@ const slotIndex = atom({ plugin: 'on-deck', key: 'slotIndex' } as const, 0)
 // The Inbox plugin's items, read only: the row's ✉ button shows how many need you. Empty where Inbox is not installed.
 const inboxItems = atom({ plugin: 'inbox', key: 'items' } as const, [] as { label: string }[])
 let hasInbox = false
+// The Stadium plugin, where it is installed: its tile on the Themes page, and its scoreboard as a page while its field is up.
+let hasStadium = false
+const isStadiumId = (id: string): boolean => id.startsWith('stadium')
+const STADIUM_UP = { plugin: 'stadium', key: 'sceneUp' } as const
+const STADIUM_TINTS: Record<string, string> = { stadium: '#0b1710', 'stadium-hoops': '#170e08', 'stadium-rink': '#0a141c', 'stadium-pitch': '#081a10', 'stadium-rugby': '#0f180c' }
+const STADIUM_BALLS: Record<string, string> = { 'stadium-hoops': '🏀', 'stadium-rink': '🏒', 'stadium-pitch': '⚽', 'stadium-rugby': '🏉' }
 // The page that shows: a page's kind, 'themes' or 'scene', or '' to follow the rotation.
 const paneKind = atom({ plugin: 'on-deck', key: 'paneKind' } as const, '')
 // Only there to redraw the pane when something outside the atoms has changed.
@@ -967,31 +979,44 @@ const loadHome = async ($: any): Promise<void> => {
   const kept = (await $.store.get('home')) as Home | undefined
   if (kept !== undefined && typeof kept.lat === 'number') home = kept
 }
-// The weather where you are, for the Sky page: read at most every half hour (Open-Meteo, no key). A failed read keeps the last.
-const WX_WORDS: [number, string][] = [[95, 'thunderstorms'], [85, 'snow showers'], [80, 'rain showers'], [71, 'snow'], [61, 'rain'], [51, 'drizzle'], [45, 'fog'], [3, 'overcast'], [2, 'partly cloudy'], [1, 'mostly clear'], [0, 'clear']]
-let homeWx = { key: '', at: 0, line: '' }
-const readHomeWeather = async ($: any): Promise<string> => {
-  if (home === undefined) return ''
-  const key = `${home.lat},${home.lon}`
-  if (homeWx.key === key && Date.now() - homeWx.at < 30 * 60000) return homeWx.line
-  const us = home.country === undefined || home.country === 'US'
-  const unit = us ? '°F' : '°C'
+// The weather where you are, for the Sky page. One reading serves every open session (it is in the store) and is asked for again
+// once it is 15 minutes old; a failed try waits three minutes and keeps the last reading.
+let weather: Weather | null = null
+let weatherKey = ''
+let weatherAsked = 0
+let isAskingWeather = false
+const loadWeather = async ($: any, isForced = false): Promise<void> => {
+  const place = home
+  if (place === undefined || isAskingWeather) return
+  const now = Date.now()
+  const key = `${place.lat},${place.lon}`
+  if (key !== weatherKey) [weather, weatherKey, weatherAsked] = [null, key, 0]
+  if (!isForced && ((weather !== null && now - weather.at < FRESH_MS) || now - weatherAsked < 3 * 60000)) return
+  isAskingWeather = true
+  const isUs = place.country === undefined || place.country === 'US'
+  const take = (r: { at: number; body: string; alerts?: any }): Weather | null => readWeather(r.body, r.at, !isUs, r.alerts)
   try {
-    const url = `https://api.open-meteo.com/v1/forecast?latitude=${home.lat}&longitude=${home.lon}&current=temperature_2m,weather_code,wind_speed_10m&daily=temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=1${us ? '&temperature_unit=fahrenheit&wind_speed_unit=mph' : ''}`
-    const d = parse(await fetchText($, url, 8000))
-    const t = Number(d?.current?.temperature_2m)
-    if (!Number.isFinite(t)) return homeWx.line
-    const code = Number(d.current.weather_code ?? 0)
-    const word = WX_WORDS.find(([at]) => code >= at)?.[1] ?? ''
-    const hi = Number(d.daily?.temperature_2m_max?.[0])
-    const lo = Number(d.daily?.temperature_2m_min?.[0])
-    const wind = Math.round(Number(d.current.wind_speed_10m ?? 0))
-    const line = `${Math.round(t)}${unit}, ${word}${Number.isFinite(hi) && Number.isFinite(lo) ? `; high ${Math.round(hi)}${unit}, low ${Math.round(lo)}${unit}` : ''}; wind ${wind} ${us ? 'mph' : 'km/h'}`
-    homeWx = { key, at: Date.now(), line }
-    return line
+    const kept = (await $.store.get('weather')) as { key: string; at: number; body: string; alerts?: any } | undefined
+    if (kept?.key === key && (weather === null || kept.at > weather.at)) weather = take(kept)
+    if (isForced || weather === null || now - weather.at >= FRESH_MS) {
+      weatherAsked = now
+      const [body, alerts] = await Promise.all([
+        fetchText($, weatherUrl(place.lat, place.lon), 8000),
+        isUs ? fetchText($, alertsUrl(place.lat, place.lon), 6000, { 'user-agent': 'deck-mod/1.0 (desktop widget)' }).then(readAlerts, () => null) : undefined,
+      ])
+      const read = { key, at: now, body, ...(alerts === undefined ? {} : { alerts }) }
+      const got = take(read)
+      if (got !== null && weatherKey === key) {
+        weather = got
+        await $.store.set('weather', read)
+      }
+    }
   } catch {
-    return homeWx.line
+    // no answer: the last reading stays, with its hour on it
+  } finally {
+    isAskingWeather = false
   }
+  await update($, bakeRev, n => n + 1)
 }
 const setHome = async ($: any, city: string): Promise<string> => {
   if (city === '') return 'Type a city or ZIP code after it, such as: /deck home Chicago, or /deck home 60601'
@@ -1004,7 +1029,6 @@ const setHome = async ($: any, city: string): Promise<string> => {
     if (hit === undefined) return zip === null ? `No city called "${city}" was found.` : `No place with the ZIP code ${name} was found.`
     home = { name: String(hit.name), lat: Number(hit.latitude), lon: Number(hit.longitude), ...(hit.country_code ? { country: String(hit.country_code) } : {}) }
     await $.store.set('home', home)
-    homeWx = { key: '', at: 0, line: '' }
     pageCache.clear()
     await refreshSlots($, true)
 
@@ -1014,7 +1038,13 @@ const setHome = async ($: any, city: string): Promise<string> => {
   }
 }
 
-type Event = { year: number; text: string; url: string }
+type Event = { year: number; text: string; url: string; place?: string }
+/** The place an event names, where one of its articles is about a place on the map. */
+const placeOf = (ev: any): string => {
+  const names: string[] = (Array.isArray(ev.pages) ? ev.pages : []).filter((p: any) => p?.coordinates !== undefined).map((p: any) => String(p.titles?.normalized ?? ''))
+
+  return names.find(name => name !== '' && String(ev.text).includes(name)) ?? ''
+}
 /** Wikipedia's "on this day" list, asked for once a day. */
 const readEvents = async ($: any): Promise<Event[]> => {
   const now = new Date()
@@ -1024,7 +1054,7 @@ const readEvents = async ($: any): Promise<Event[]> => {
   try {
     const feed = await fetchText($, `https://api.wikimedia.org/feed/v1/wikipedia/en/onthisday/events/${key}`, 15000, { 'user-agent': 'deck-mod/1.0 (desktop widget)' })
     const found = parse(feed)?.events
-    const list: Event[] = (Array.isArray(found) ? found : []).map((ev: any) => ({ year: Number(ev.year), text: String(ev.text), url: String(ev.pages?.[0]?.content_urls?.desktop?.page ?? '') }))
+    const list: Event[] = (Array.isArray(found) ? found : []).map((ev: any) => ({ year: Number(ev.year), text: String(ev.text), url: String(ev.pages?.[0]?.content_urls?.desktop?.page ?? ''), place: placeOf(ev) }))
     if (list.length > 0) await $.store.set('events', { key, list })
 
     return list
@@ -1039,7 +1069,10 @@ const buildSlots = async ($: any): Promise<DeckSlot[]> => {
   const now = new Date()
 
   const past = await readEvents($)
-  const lead = past[day % Math.max(1, past.length)]
+  // The page leads with a gentle event, as the little figures joke about it; the grave ones keep their place in the list.
+  const calm = past.filter(ev => !isGrave(ev.text))
+  const from = calm.length > 0 ? calm : past
+  const lead = from[day % Math.max(1, from.length)]
   if (lead !== undefined) {
     // The list runs newest first; the others are taken evenly across it, so the page steps back through the centuries.
     const others = past.filter(ev => ev !== lead)
@@ -1052,7 +1085,7 @@ const buildSlots = async ($: any): Promise<DeckSlot[]> => {
       body: [lead, ...rest].map(ev => `- **${ev.year}** ${ev.text}`).join('\n'),
       links: [lead, ...rest].filter(ev => ev.url !== '').slice(0, 6).map(ev => ({ label: `${ev.year}: ${short(ev.text, 70)}`, url: ev.url })),
       footer: 'From Wikipedia\'s "On this day" feed.',
-      events: [lead, ...rest].map(({ year, text }) => ({ year, text })),
+      events: [lead, ...rest].map(({ year, text, url, place }, i) => ({ year, text, url, ...(i === 0 && place !== undefined ? { place } : {}) })),
     })
   }
 
@@ -1104,13 +1137,13 @@ const buildSlots = async ($: any): Promise<DeckSlot[]> => {
       : events.slice(0, 8).map(ev => `- ${when(ev)}: ${ev.title}`).join('\n'),
     links: [],
     footer: events === undefined ? '' : 'From your Google Calendar. Read again every half hour.',
-    ...(events === undefined || first === undefined ? {} : { agenda: { written: clock12(now), events: events.slice(0, 11) } }),
+    ...(events === undefined ? {} : { agenda: { written: clock12(now), events: events.slice(0, 11) } }),
   })
 
   // The moon and sun are worked out here; the weather is read for the place you set.
   const sun = home === undefined ? null : sunTimes(home.lat, home.lon)
   const m = moon()
-  const weather = await readHomeWeather($)
+  await loadWeather($)
   out.push({
     kind: 'sky',
     label: 'Sky Tonight',
@@ -1119,7 +1152,7 @@ const buildSlots = async ($: any): Promise<DeckSlot[]> => {
     body: `${m.name}, ${m.lit}% of the disc lit. Full moon in about ${m.toFull} days; new moon in about ${m.toNew} days.`,
     links: [],
     footer: home === undefined ? 'For sunrise, sunset and the weather, type your city or ZIP code below, or /deck home and the place.' : `Calculated for ${home.name}; times are good to a couple of minutes. Weather from Open-Meteo.`,
-    ...(weather === '' ? {} : { weather }),
+    ...(weather === null ? {} : { weather: weatherLine(weather, Date.now()) }),
   })
 
   return out
@@ -1213,13 +1246,13 @@ const checkUpdate = async ($: any): Promise<void> => {
     // The update itself, apart from the check: where the claude command cannot be started from here (an npm install on
     // Windows is claude.cmd, which does not start without a shell) the note still says what is out and how to get it.
     try {
-      const steps = [['plugin', 'marketplace', 'update', 'on-deck'], ['plugin', 'update', 'on-deck@on-deck'], ['plugin', 'update', 'on-deck-band@on-deck'], ['plugin', 'install', 'inbox@on-deck'], ['plugin', 'update', 'inbox@on-deck']]
+      const steps = [['plugin', 'marketplace', 'update', 'on-deck'], ['plugin', 'update', 'on-deck@on-deck'], ['plugin', 'update', 'on-deck-band@on-deck'], ['plugin', 'install', 'inbox@on-deck'], ['plugin', 'update', 'inbox@on-deck'], ['plugin', 'update', 'stadium@on-deck']]
       let ok = true
       for (const step of steps) {
         const r = await $.process.run(['claude', ...step], { timeoutMs: 120000 })
-        // the Band and the Inbox are optional: only the marketplace and the Deck itself must succeed. Inbox is installed
+        // the Band, the Inbox and Stadium are optional: only the marketplace and the Deck itself must succeed. Inbox is installed
         // first, for copies from before the Deck brought it in (an install of one already there just fails quietly).
-        if (Number(r.exitCode ?? 0) !== 0 && step[2] !== 'on-deck-band@on-deck' && step[2] !== 'inbox@on-deck') ok = false
+        if (Number(r.exitCode ?? 0) !== 0 && !['on-deck-band@on-deck', 'inbox@on-deck', 'stadium@on-deck'].includes(step[2] ?? '')) ok = false
       }
       updateNote = ok ? `Updated from ${mine} to ${latest}. Start a new session to use it.` : `${latest} is out (you have ${mine}), but the update did not finish. ${manual}`
     } catch {
@@ -1343,6 +1376,21 @@ const remixSkin = async ($: any, id: Remix): Promise<Skin | undefined> => {
 }
 const loadSkin = async ($: any, id: string): Promise<Skin | undefined> => {
   if (isRemix(id)) return remixSkin($, id)
+  // Stadium's pane is the ground its scene is on, under a scoreboard between two banks of lights.
+  const lit = STADIUM_TINTS[id]
+  if (lit !== undefined) {
+    if (skinOf.key === id) return skinOf.skin
+    let skin: Skin | undefined
+    try {
+      const dir = `${$.plugin.root}/data/theme-art`
+      skin = { art: await $.fs.read(`${dir}/${id}.svg`), head: await $.fs.read(`${dir}/${id}-head.svg`), tint: lit, isLight: false }
+    } catch {
+      skin = undefined
+    }
+    skinOf = { id: 'stadium', key: id, skin }
+
+    return skin
+  }
   // Pressed Paper's slice is drawn here, in the ink and shade chosen.
   if (id === 'paper') {
     const p = await read($, paperPrefs)
@@ -1550,7 +1598,17 @@ const pickTheme = async ($: any, id: string): Promise<void> => {
   try {
     const known = new Set((await $.command.list()).map((c: { name: string }) => c.name))
     if (known.has('custom-theme')) await $.command.run({ command: 'custom-theme', args: 'off' })
-    if (isName(id)) {
+    // Stadium is a plugin of its own: it goes up and off by its own command, and says which ground is up.
+    if (known.has('stadium') && isStadiumId(await read($, themeNow)) && id !== 'stadium') await $.command.run({ command: 'stadium', args: 'off' })
+    if (id === 'stadium') {
+      await $.store.set('look', 'off')
+      await $.command.run({ command: 'stadium', args: '' })
+      const ground = (await $.state.get(STADIUM_UP)).value
+      if (typeof ground === 'string' && isStadiumId(ground)) {
+        await update($, hasOther, () => true)
+        await noteTheme($, ground)
+      }
+    } else if (isName(id)) {
       // The app's own reason when no client draws the theme, shown on the page as the typed command says it.
       const set = await pickLook($, id)
       if (!set.isDrawn) themeErr = `${LOOKS[id].title} is on, but nothing draws it yet: ${set.reason ?? 'the app gave no reason'}`
@@ -1567,6 +1625,18 @@ const refreshSlots = async ($: any, force = false) => {
   const built = await buildSlots($)
   builtFor = key
   await update($, slots, () => built)
+}
+
+/** The next quotation in the list, for this session. */
+const nextQuote = async ($: any): Promise<void> => {
+  const quotes: any[] = await readList($, 'quotes')
+  if (quotes.length === 0) return
+  await update($, slots, (list: DeckSlot[]) => list.map(one => {
+    if (one.kind !== 'inspiration') return one
+    const q = quotes[(quotes.findIndex(x => String(x.text) === one.quote?.text) + 1) % quotes.length]
+
+    return { ...one, short: `"${q.text}" ${q.who}`, title: String(q.who), body: `> ${q.text}\n\n${q.who}, ${q.source}`, quote: { text: String(q.text), who: String(q.who), source: String(q.source) } }
+  }))
 }
 
 const VIEWS: DeckView[] = ['both', 'strip', 'line', 'off']
@@ -1656,7 +1726,7 @@ const pack = (m: {
   usd: m.cost?.usd,
 })
 
-// Shares the reading with other apps on this Mac (the Rain Desktop wallpaper's usage panel reads it):
+// Shares the reading with other apps on this Mac (a desktop widget, say):
 // ~/.claude/deck-cache/usage.json, shape = pack() + updatedAt. At most one write per 30 s, tmp file then mv.
 // Never awaited, so a slow shell cannot hold up a reply.
 let usageCachedAt = 0
@@ -2129,7 +2199,8 @@ const drawPage = async ($: any, e: any, isThemed: boolean): Promise<any> => {
   const at = wantAt >= 0 ? wantAt : rotAt
   const s = list[at]
   const isReef = (await read($, themeNow)) === 'reef'
-  const special = want === 'themes' || (want === 'tank' && isReef) || (want === 'scene' && isThemed) ? want : ''
+  const isStadium = isStadiumId(await read($, themeNow))
+  const special = want === 'themes' || (want === 'stadium' && isStadium) || (want === 'tank' && isReef) || (want === 'scene' && isThemed) ? want : ''
   if (s === undefined) return <Text dimColor>Nothing to show.</Text>
   // each; the page being shown is bold and not a link.
   const ROWS: DeckSlot['kind'][][] = [
@@ -2158,13 +2229,54 @@ const drawPage = async ($: any, e: any, isThemed: boolean): Promise<any> => {
       {Svg === undefined ? null : <Svg source={hairline} alt="divider" width={220} height={3} />}
       {tabRow(ROWS[1] ?? [], 1)}
       <Box flexDirection="row" justifyContent="center">
-        <Markdown key="tabs-themes" text={[['themes', '🎨 Themes'], ...(isReef ? [['tank', '🐠 Tank']] : []), ...(isThemed ? [['scene', '🌃 Just the scene']] : [])].map(([k, label]) => (special === k ? `**${label}**` : `[${label}](https://deck.local/tab/${k})`)).join('  ·  ')} onLinkPress={go} />
+        <Markdown key="tabs-themes" text={[['themes', '🎨 Themes'], ...(isStadium ? [['stadium', `${STADIUM_BALLS[skinOf.key] ?? '🏈'} Stadium`]] : []), ...(isReef ? [['tank', '🐠 Tank']] : []), ...(isThemed ? [['scene', '🌃 Just the scene']] : [])].map(([k, label]) => (special === k ? `**${label}**` : `[${label}](https://deck.local/tab/${k})`)).join('  ·  ')} onLinkPress={go} />
       </Box>
     </Box>
   )
   const isPlayer = isThemed && skinOf.id === 'deckamp' && 'Client' in ui
   // The player's menu stands alone: no Plain menu link, to give its line back.
   const tabs = !isPlayer ? plainTabs : playerMenu(ui, list, special === '' ? s.kind : special, want !== '', words => void searchMusic($, words))
+  // The staged pages: a scene with little Claude and a friend on top, cards below. DECKAMP keeps its drawn pages.
+  const isStaged = Svg !== undefined && !(isThemed && skinOf.id === 'deckamp')
+  const kit = isThemed ? kitOf(skinOf.id, skinOf.key) : undefined
+  const stageLook = { isThemed, isLight: isThemed && skinOf.skin?.isLight === true, kit }
+  const onStage = (kind: StageKind, kids: any[]): any => (
+    <Box flexDirection="column" padding={2} rowGap={1.25} backgroundColor={paneTint(TONES[kind].ground, isThemed)} minHeight="100%">
+      {tabs}
+      {kids}
+    </Box>
+  )
+  // Your place, for the weather, sunrise and sunset: a city or ZIP code
+  const askHome = (key: string): any => Input === undefined ? null : (
+    <Box key={key} flexDirection="column" rowGap={0.5}>
+      <Input
+        key={key}
+        placeholder={home === undefined ? 'Your city or ZIP code, for Sky' : `Your place: ${home.name} (type to change)`}
+        submitLabel="set"
+        onSubmit={(value: string) => {
+          void setHome($, value.trim()).then(text => {
+            homeNote = text
+            return update($, bakeRev, n => n + 1)
+          })
+        }}
+      />
+      {homeNote === '' ? null : <Text dimColor>{homeNote}</Text>}
+    </Box>
+  )
+  // The Stadium plugin's own chooser, scoreboard and controls
+  if (special === 'stadium') {
+    let board: any = null
+    try {
+      board = await ($.ui as any).render({ plugin: 'stadium', component: 'board', props: { place: 'deck' } })
+    } catch { /* the plugin went away, or an app without placed components */ }
+
+    return (
+      <Box flexDirection="column" padding={2} rowGap={1}>
+        {tabs}
+        {board ?? <Text dimColor>The scoreboard is not loaded. Try /stadium.</Text>}
+      </Box>
+    )
+  }
   // Reef Tank: who lives there and what they are up to, and the tank's controls
   if (special === 'tank' && Svg !== undefined) {
     const p = await read($, reefPrefs)
@@ -2208,7 +2320,10 @@ const drawPage = async ($: any, e: any, isThemed: boolean): Promise<any> => {
   if (special === 'themes' && Svg !== undefined) {
     const now = await read($, themeNow)
     const rows = THEME_SETTINGS[now]
-    const nowTitle = THEMES.find(t => t.id === now)?.title ?? 'Theme'
+    const isUp = (t: DeckTheme): boolean => t.id === now || (t.id === 'stadium' && isStadiumId(now))
+    const all = [...THEMES.filter(t => t.id !== 'stadium' || hasStadium)]
+    const nowTheme = all.find(isUp)
+    const nowTitle = nowTheme?.title ?? 'Theme'
     const press = (link: { href: string }): void => {
       const set = link.href.split('/set/')[1]
       if (set !== undefined) {
@@ -2251,18 +2366,20 @@ const drawPage = async ($: any, e: any, isThemed: boolean): Promise<any> => {
       )
     }
     const Client = 'Client' in ui ? ui.Client : undefined
-    const tile = (t: DeckTheme) => (
+    const hit = (t: DeckTheme) => isUp(t) || Client === undefined ? null : (
+      <Box position="absolute" top={0} bottom={0} left={0} right={0} flexDirection="column">
+        <Client key={`theme-pick-${t.id}`} module="./hit.tsx" flexGrow={1} />
+      </Box>
+    )
+    const name = (t: DeckTheme) => <Markdown key={`theme-link-${t.id}`} text={isUp(t) ? `**✓ ${t.title}**` : L(t.title, t.id)} onLinkPress={press} />
+    const tile = (t: DeckTheme) => isStaged ? themeFrame(ui, t, isUp(t), hit(t), name(t), kit) : (
       <Box key={`theme-${t.id}`} flexDirection="column" alignItems="center" rowGap={0}>
         {/* the picture takes a press too: a clear area over it, heard in ui.message */}
         <Box flexDirection="column" flexShrink={0}>
-          <Svg source={themeSvg(t, t.id === now)} alt={t.title} width={164} height={104} />
-          {t.id === now || Client === undefined ? null : (
-            <Box position="absolute" top={0} bottom={0} left={0} right={0} flexDirection="column">
-              <Client key={`theme-pick-${t.id}`} module="./hit.tsx" flexGrow={1} />
-            </Box>
-          )}
+          <Svg source={themeSvg(t, isUp(t))} alt={t.title} width={164} height={104} />
+          {hit(t)}
         </Box>
-        <Markdown key={`theme-link-${t.id}`} text={t.id === now ? `**✓ ${t.title}**` : L(t.title, t.id)} onLinkPress={press} />
+        {name(t)}
       </Box>
     )
     const grid = (list: DeckTheme[]) =>
@@ -2272,12 +2389,26 @@ const drawPage = async ($: any, e: any, isThemed: boolean): Promise<any> => {
         return i % 2 === 1
           ? []
           : [
-              <Box key={`theme-row-${t.id}`} flexDirection="row" columnGap={1} justifyContent={pair === undefined ? 'flex-start' : 'center'}>
+              <Box key={`theme-row-${t.id}`} flexDirection="row" columnGap={1} justifyContent={pair === undefined ? 'flex-start' : isStaged ? 'space-between' : 'center'}>
                 {tile(t)}
                 {pair === undefined ? null : tile(pair)}
               </Box>,
             ]
       })
+
+    const settings = rows === undefined ? null : <Markdown key="theme-admin" text={L(`⚙️ ${nowTitle} settings`, 'admin')} onLinkPress={press} />
+    const off = <Markdown key="theme-off" text={L('Turn the theme off', 'off')} onLinkPress={press} />
+    const more = <Link key="theme-more" href="https://github.com/anthropics/claude-plugins-official/tree/main/plugins/theme-examples" label="More themes, from Anthropic" />
+    const updates = <Markdown key="deck-update" text={L('⟳ Check for updates', 'update')} onLinkPress={press} />
+    const updated = updateNote === '' ? null : <Text key="deck-updated" dimColor>{updateNote}</Text>
+    if (isStaged) {
+      const others = all.filter(t => !isUp(t))
+
+      return onStage('themes', drawGallery(ui, stageLook, {
+        canvas: (nowTheme ?? all[0])?.thumb ?? '', name: nowTheme?.title ?? '', wall: others[dayNumber() % Math.max(1, others.length)]?.thumb ?? '', turn: dayNumber(),
+        ours: grid(all), count: all.length, settings, error: themeErr, more: [off, more], deck: [askHome('deck-home'), updates, updated],
+      }))
+    }
 
     return (
       <Box flexDirection="column" padding={2} rowGap={2} backgroundColor={tint} minHeight="100%">
@@ -2285,32 +2416,19 @@ const drawPage = async ($: any, e: any, isThemed: boolean): Promise<any> => {
         {themeErr === '' ? null : <Text color="warning">{themeErr}</Text>}
         {rows === undefined ? null : (
           <Box flexDirection="row" justifyContent="center">
-            <Markdown key="theme-admin" text={L(`⚙️ ${nowTitle} settings`, 'admin')} onLinkPress={press} />
+            {settings}
           </Box>
         )}
-        {grid([...THEMES])}
+        {grid(all)}
         <Box flexDirection="row" justifyContent="center">
-          <Markdown key="theme-off" text={L('Turn the theme off', 'off')} onLinkPress={press} />
+          {off}
         </Box>
-        <Link href="https://github.com/anthropics/claude-plugins-official/tree/main/plugins/theme-examples" label="More themes, from Anthropic" />
+        {more}
         <Box flexDirection="column" rowGap={1}>
           <Text bold>The Deck</Text>
-          {Input === undefined ? null : (
-            <Input
-              key="deck-home"
-              placeholder={home === undefined ? 'Your city or ZIP code, for Sky' : `Your place: ${home.name} (type to change)`}
-              submitLabel="set"
-              onSubmit={(value: string) => {
-                void setHome($, value.trim()).then(text => {
-                  homeNote = text
-                  return update($, bakeRev, n => n + 1)
-                })
-              }}
-            />
-          )}
-          {homeNote === '' ? null : <Text dimColor>{homeNote}</Text>}
-          <Markdown key="deck-update" text={L('⟳ Check for updates', 'update')} onLinkPress={press} />
-          {updateNote === '' ? null : <Text dimColor>{updateNote}</Text>}
+          {askHome('deck-home')}
+          {updates}
+          {updated}
         </Box>
         <Text size="caption" dimColor>
           A theme goes on once Claude is done with its turn.
@@ -2322,26 +2440,15 @@ const drawPage = async ($: any, e: any, isThemed: boolean): Promise<any> => {
   if (s.kind === 'sky' && Svg !== undefined) {
     const m = moon()
     const sun = home === undefined ? null : sunTimes(home.lat, home.lon)
+    void loadWeather($).catch(() => {})
+    if (isStaged) return onStage('sky', drawSky(ui, stageLook, { ...m, phase: Math.round(m.phase * 100) / 100 }, sun, home?.name ?? '', weather, isAskingWeather, new Date(), () => void loadWeather($, true).catch(() => {}), askHome('sky-home')))
 
     return (
       <Box flexDirection="column" padding={2} rowGap={2} backgroundColor={paneTint(KIND[s.kind].bg, isThemed)} minHeight="100%">
         {tabs}
         <Svg source={glass(daily('sky', () => ({ source: skySvg(m, sun, home?.name ?? ''), height: 620 })).source, isThemed)} alt={`Sky tonight: ${s.short}`} width={340} height={620} />
         {s.weather === undefined ? null : <Text>{`${home?.name ?? 'Here'} now: ${s.weather}`}</Text>}
-        {Input === undefined ? null : (
-          <Input
-            key="sky-home"
-            placeholder={home === undefined ? 'Your city or ZIP code' : `Change the place (now ${home.name})`}
-            submitLabel="set"
-            onSubmit={(value: string) => {
-              void setHome($, value.trim()).then(text => {
-                homeNote = text
-                return update($, bakeRev, n => n + 1)
-              })
-            }}
-          />
-        )}
-        {homeNote === '' ? null : <Text dimColor>{homeNote}</Text>}
+        {askHome('sky-home')}
         <Text size="caption" dimColor>
           {s.footer}
         </Text>
@@ -2350,8 +2457,9 @@ const drawPage = async ($: any, e: any, isThemed: boolean): Promise<any> => {
   }
 
   // Calendar: the planner page.
-  if (s.kind === 'calendar' && Svg !== undefined && s.agenda !== undefined) {
+  if (s.kind === 'calendar' && Svg !== undefined && s.agenda !== undefined && (isStaged || s.agenda.events.length > 0)) {
     const agenda = s.agenda
+    if (isStaged) return onStage('calendar', drawCalendar(ui, stageLook, agenda, new Date()))
     const page = calSvg(agenda)
 
     return (
@@ -2367,6 +2475,7 @@ const drawPage = async ($: any, e: any, isThemed: boolean): Promise<any> => {
   // Inspiration: the quotation page.
   if (s.kind === 'inspiration' && Svg !== undefined && s.quote !== undefined) {
     const quote = s.quote
+    if (isStaged) return onStage('inspiration', drawQuote(ui, stageLook, quote, () => void nextQuote($)))
     const made = () => quoteSvg(quote)
     const page = daily('inspiration', made)
 
@@ -2383,6 +2492,7 @@ const drawPage = async ($: any, e: any, isThemed: boolean): Promise<any> => {
   // Word of the Day: the dictionary page, then a link to the full entry.
   if (s.kind === 'word' && Svg !== undefined && s.entry !== undefined) {
     const entry = s.entry
+    if (isStaged) return onStage('word', drawWord(ui, stageLook, s, entry))
     const made = () => wordSvg(entry)
     const page = daily('word', made)
 
@@ -2402,6 +2512,7 @@ const drawPage = async ($: any, e: any, isThemed: boolean): Promise<any> => {
   // On This Day is drawn too: the almanac page, then the same events as links to read more.
   if (s.kind === 'onthisday' && Svg !== undefined && s.events !== undefined && s.events.length > 0) {
     const events = s.events
+    if (isStaged) return onStage('onthisday', drawDay(ui, stageLook, events, new Date()))
     const made = () => otdSvg(events)
     const page = daily('onthisday', made)
 
@@ -2939,7 +3050,9 @@ export const register: Register = on => {
     } catch {
       // no reading yet: the first session.measure fills it
     }
-    hasInbox = (await $.command.list()).some(c => c.name === 'inbox')
+    const plugins = new Set((await $.command.list()).map(c => c.name))
+    hasInbox = plugins.has('inbox')
+    hasStadium = plugins.has('stadium')
     await paint($)
     // A pane already up from before a reload is opened again, so that its frame takes the theme's colour.
     if ((await $.ui.panes()).some(pane => pane.id === SLOT_PANE && pane.isShown)) await openPane($)
@@ -2951,6 +3064,10 @@ export const register: Register = on => {
     // Connectors can come up a little after the session does, and the calendar changes through the day.
     $.clock.after(20000, () => refreshSlots($, true))
     $.clock.every(30 * 60000, () => void refreshSlots($, true))
+    // The Sky page keeps its weather fresh while it is the page that shows.
+    $.clock.every(5 * 60000, async () => {
+      if ((await read($, isDeckOpen)) && (await read($, paneKind)) === 'sky') await loadWeather($)
+    })
     // Which system this is, read once and without holding the start up.
     void onMac($)
     // The player follows the Music app while it can be seen, or while it has songs lined up. Only a Mac has one to
@@ -3000,7 +3117,7 @@ export const register: Register = on => {
         </Box>
         {skin.head === undefined ? null : (
           <Box flexShrink={0}>
-            <Svg source={skin.head} alt={skinOf.id === 'patisserie' ? 'The Deck on a pastry shop’s plaque under a striped awning' : skinOf.id === 'paper' ? 'The Deck on a label of handmade paper, a pressed sprig in its corner' : skinOf.id === 'reef' ? 'A little aquarium set into the cabinet, under its lamp' : isRemix(skinOf.id) ? `The Deck's header over ${LOOKS[skinOf.id].title}` : 'A terminal typing to itself over the code rain'} />
+            <Svg source={skin.head} alt={skinOf.id === 'patisserie' ? 'The Deck on a pastry shop’s plaque under a striped awning' : skinOf.id === 'paper' ? 'The Deck on a label of handmade paper, a pressed sprig in its corner' : skinOf.id === 'reef' ? 'A little aquarium set into the cabinet, under its lamp' : skinOf.id === 'stadium' ? 'The Deck on a scoreboard between two banks of stadium lights' : isRemix(skinOf.id) ? `The Deck's header over ${LOOKS[skinOf.id].title}` : 'A terminal typing to itself over the code rain'} />
           </Box>
         )}
         <Box flexDirection="column" flexShrink={0}>

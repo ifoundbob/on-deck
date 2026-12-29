@@ -1,16 +1,16 @@
 # The Deck
 
-A mod for the Claude desktop app. It adds a usage gauge above the prompt, a side pane of daily pages, and fourteen themes. A second plugin, the Band, adds a strip above the message box that matches the theme.
+A mod for the Claude desktop app. It adds a usage gauge above the prompt, a side pane of daily pages, and fourteen themes. A second plugin, the Band, adds a strip above the message box that matches the theme. A third, Stadium, puts a live game behind the chat.
 
 ![Googie Signs](screenshots/googie.jpg)
 
 ## What you get
 
 - **On Deck button and gauge:** the button opens the Deck. The gauge shows how much of your weekly limit is left, and whether you're on pace for the week.
-- **Calendar:** your next two weeks, from the Google Calendar connected to Claude.
-- **On This Day:** events from history, from Wikipedia.
-- **Word of the Day** and **Inspiration:** a new one each day.
-- **Sky:** tonight's moon, plus sunrise, sunset and the weather now (temperature, sky, high and low, wind) for your city or ZIP code. Type the place in the box on the Sky page.
+- **Calendar:** your next two weeks, from the Google Calendar connected to Claude, with what is next on the board of a little diner.
+- **On This Day:** events from history, from Wikipedia. A time machine is set to one of them; the grave ones get no jokes.
+- **Word of the Day** and **Inspiration:** a new one each day, on a billboard and on a stage. **Next act** brings another quotation.
+- **Sky:** tonight's moon, sunrise and sunset, and the weather for your city or ZIP code: now, the next hours and the coming days, in Fahrenheit in the United States and Celsius elsewhere. For places in the United States it also shows the National Weather Service's warnings. Type the place in the box on the Sky page.
 - **Themes:** pictures of the fourteen themes. Click one, or its name, to put it on. **⚙️ Settings** opens the settings of the theme that is on (its hour, colour, weather and so on) as links. At the bottom, set your place for Sky and **Check for updates**. For more, see Anthropic's [Theme Examples](https://github.com/anthropics/claude-plugins-official/tree/main/plugins/theme-examples).
 - **DECKAMP:** a theme that turns the Deck into an old-school music player for Apple Music or Spotify. Behind the chat, a tall spectrum of lit bars dances at the tempo of the song playing (its BPM in Music, where the song has one) and lies still while it is paused. Four skins (Classic, Chrome Sunset, Glacier and Ember) recolour the spectrum, the app and the Band, and the Deck's pane takes the spectrum's dark. The player itself is Mac only: it drives the Music or Spotify app on a Mac. On Windows and Linux the theme, its skins and the backdrop still go on, but the player's buttons do nothing and the bars have no song to follow.
 - **Code Rain:** code falling down a black screen. Each column carries drops of half-width katakana and digits, white-hot at the front and fading behind, changing as they fall. Pick a colour (green, red, cyan, amber, violet or pink) a pace (calm, steady or urgent) and a column width (thin, narrow, medium or wide). Tap to send a ripple through the code. Its fireworks are made of code. The Deck's pane gets a terminal header that plays short sessions one after another: a trace, a boot, a decrypt, a chat, a process list and a scan.
@@ -23,6 +23,16 @@ A mod for the Claude desktop app. It adds a usage gauge above the prompt, a side
 - **Pâtisserie:** a pink pastry shop's window seen from the street: pink pilasters, window boxes of roses and a striped awning hung with little lights; on the marble counter inside, a three-tier cake on a gold stand, a teacup, a cupcake under a glass cloche and a tower of macarons, with shelves of ribboned boxes and sweet jars behind. The whole app turns pink, your messages sit in raspberry bubbles and Claude's replies in pastry-box cards. The shop follows the session: while Claude works a piping bag pipes a bead border round each tier and drops a cherry on top; when it is your turn the cloche lifts off the cupcake; if a tool keeps failing the top macaron wobbles; and when a long job (90 seconds or more) is done, sprinkles shower down. By the clock the lamps and the awning's lights come on at 7 in the evening and the shop dims until 7 in the morning. On a win, and in place of fireworks, it rains sprinkles. The Deck's pane gets striped pink wallpaper and a plaque under the awning, its cards go raspberry and plum with a piped edge, and the Band becomes a conveyor belt of pink treats.
 - **Pressed Paper:** a quiet, one-colour theme: a sheet of handmade paper with its fibres lit from the side, leaf shadows that sway and a patch of sunlight that drifts across it. Pick one of eleven inks (red, orange, gold, green, teal, blue, violet, pink, sage, slate, sand) and a shade from 1 (soft) to 10 (rich); the whole app takes the colour. The leaves stir while Claude works, the light pools warm when it is your turn, a cloud passes when a tool keeps failing, and when a long job is done (or on a win, in place of fireworks) two bursts of paper confetti fly up from the corners and pressed petals drift down. The Deck's pane gets a deckle-edged paper label as its header, and its cards turn the ink's deep shades. `/paper still` holds it still.
 - **Vegas:** the Las Vegas skyline from the desert, alive. The sun and moon cross the sky, and the sky runs from day to dusk to night on today's real sunrise and sunset in Las Vegas. The weather is live too, read from Open-Meteo every 15 minutes: clouds drift with the wind, rain falls, and a thunderstorm brings lightning. After dark the hotel windows come on, the pyramid's beam goes up and the High Roller's lights chase. The Sphere plays shows all day: the yellow emoji, the Earth, a basketball, an eye, the moon and fireworks, depending on the hour. The Welcome to Las Vegas sign's bulbs chase in front. The Deck's side pane changes with the hour too. When a piece of your work is finished, fireworks go up over the Strip.
+
+## The pages
+
+Each page opens on a small drawn scene with the day's facts in it:
+
+![This Day, the weather, Inspiration, the moon, Word of the Day and the Calendar](screenshots/pages.jpg)
+
+On Stadium, Vegas, Googie Signs, the Frozen Lake and Code Rain the scenes are drawn in the theme's own style. Code Rain's follow the colour you picked:
+
+![The same pages on Stadium, Vegas, Googie Signs, the Frozen Lake and Code Rain](screenshots/pages-styles.jpg)
 
 ## Screenshots
 
@@ -92,6 +102,26 @@ On Pressed Paper it is a strip of the same paper, with light passing along it, l
 
 On themes from other plugins the Band stays out of the way.
 
+## Stadium
+
+A field, court, rink or pitch behind the chat that follows a real game while it is played. It is a plugin of its own, so install it only if you want it.
+
+![A football field with the last plays drawn on it](screenshots/stadium.jpg)
+
+It covers the NFL, NBA, WNBA, NHL, college football, men's and women's college basketball, the Premier League and international rugby:
+
+![Basketball, hockey, soccer and rugby](screenshots/stadium-sports.jpg)
+
+The game itself plays in a band above the message box, so you can follow it with the side pane closed:
+
+![The five sports' bands](screenshots/stadium-bands.png)
+
+- `/stadium` puts on a game that is being played now. `/stadium nba BOS` picks a league and a team, and `/stadium add nba BOS` makes it your team there.
+- Where the Deck is installed, Stadium has its picture on the Themes page and its scoreboard as a page of the Deck. Without the Deck, `/stadium board` opens the scoreboard in a pane of its own.
+- `/stadium delay 30` holds each play back 30 seconds, so that it doesn't spoil a broadcast that runs behind.
+
+Teams are shown by city, name and colours, without logos. More in [Stadium's own README](stadium/README.md).
+
 ## The Inbox
 
 A side pane of the email and Slack messages that need you, and only those. `/inbox` opens it, or the ✉ button in the Deck's row, which shows the count.
@@ -106,7 +136,7 @@ It needs the Gmail and/or Slack connector (Settings, Connectors). Message text i
 
 ## Install
 
-In the Claude desktop app, click **+** next to the prompt box, then **Plugins**, then **Add marketplace**. Enter `ifoundbob/on-deck`, then add **on-deck** (it brings the Inbox with it) and **on-deck-band** for the Band.
+In the Claude desktop app, click **+** next to the prompt box, then **Plugins**, then **Add marketplace**. Enter `ifoundbob/on-deck`, then add **on-deck** (it brings the Inbox with it), **on-deck-band** for the Band and, if you like, **stadium**.
 
 Or, at the prompt:
 
@@ -114,6 +144,7 @@ Or, at the prompt:
 /plugin marketplace add ifoundbob/on-deck
 /plugin install on-deck@on-deck
 /plugin install on-deck-band@on-deck
+/plugin install stadium@on-deck
 ```
 
 Installing on-deck installs the Inbox too.
@@ -122,12 +153,16 @@ Start a new session after installing: a plugin loads when a session starts.
 
 ## Updating
 
-On the Deck's Themes page, click **⟳ Check for updates** at the bottom. It compares your copy with the latest release and, if there is a newer one, updates the Deck, the Band and the Inbox. Where it cannot run the update itself (on some Windows installs it cannot start the `claude` command), it tells you which version is out and which you have, and you type the commands yourself. At the prompt:
+On the Deck's Themes page, click **⟳ Check for updates** at the bottom. It compares your copy with the latest release and, if there is a newer one, updates the Deck, the Band, the Inbox and Stadium, whichever you have. Where it cannot run the update itself (on some Windows installs it cannot start the `claude` command), it tells you which version is out and which you have, and you type the commands yourself. At the prompt:
 
 ```
 /plugin marketplace update on-deck
 /plugin update on-deck@on-deck
+/plugin update on-deck-band@on-deck
+/plugin update stadium@on-deck
 ```
+
+Leave out the last two lines if you don't have the Band or Stadium.
 
 You can also turn on auto-update for the marketplace in the plugin settings (it is off by default for marketplaces other than Anthropic's). Either way, start a new session to use the new version.
 
@@ -176,6 +211,12 @@ You can also turn on auto-update for the marketplace in the plugin settings (it 
 | `/aurora`, `/ember`, `/semicolony`, `/sparkle` | Puts on one of the Theme Examples remixes. Add `off` to take it off. |
 | `/aurora original`, `remix` (also `/ember`, `/sparkle`) | Theme Examples' own scene, or our Remix |
 | `/aurora classic`, `pink`, `violet`, `cyan`, `amber`, `green` (also `/ember`, `/semicolony`, `/sparkle`) | Picks the colour |
+| `/stadium` | Puts on a live game. Add `off` to take it off. |
+| `/stadium <league> <TEAM>` | Follows a team's game, such as `/stadium nfl SF`, `/stadium nhl TOR` or `/stadium soccer LIV` |
+| `/stadium add <league> <TEAM>`, `remove <league>` | Your own team in a league |
+| `/stadium replay` | Plays the last game again |
+| `/stadium delay <seconds>` | Holds plays back, for a broadcast that runs behind |
+| `/stadium board`, `band off` | Opens the scoreboard in a pane; hides the game's band |
 | `/fireworks` | The win show for the theme that is on (where Theme Examples is installed, its `/fireworks` plays on its own themes) |
 | `/snow`, `/snow shovel` | The Band: on and off, and clears the snow |
 | `/jackpot` | Plays the DECKAMP win show |
@@ -188,7 +229,8 @@ You can also turn on auto-update for the marketplace in the plugin settings (it 
 - The mod adds a short instruction to Claude (if another plugin answers the prompt hook first, as some company security plugins do, Claude may not get it; everything else still works): when a piece of your work is truly finished, Claude writes a "Jackpot" line, and that starts the win show.
 - On This Day asks Wikipedia for its list once a day. It, the weather and the update check are fetched through the app itself, so no extra program (such as curl) is needed on any system.
 - The Inbox's **Open** button uses the system's own opener: `open` on macOS, `start` on Windows, `xdg-open` on Linux.
-- Setting your place (with `/deck home` or the box on the Sky or Themes page) sends the city or ZIP code you type to Open-Meteo to look up where it is; Sky then asks Open-Meteo for the weather there at most every half hour. Vegas and Googie ask Open-Meteo for the weather in Las Vegas (fixed coordinates, nothing of yours).
+- Setting your place (with `/deck home` or the box on the Sky or Themes page) sends the city or ZIP code you type to Open-Meteo to look up where it is; Sky then asks Open-Meteo for the weather there about every 15 minutes, and again when you press **Refresh**. For a place in the United States, and when no country is known, it also asks the National Weather Service (`api.weather.gov`) for active warnings at those coordinates. Vegas and Googie ask Open-Meteo for the weather in Las Vegas (fixed coordinates, nothing of yours).
+- Stadium reads ESPN's public scores feed. The feed is unofficial and can change or stop without notice. It is asked only while Stadium is on or its scoreboard is open, and the only thing sent is which game or team you follow. Stadium is not connected with ESPN, any league or any team.
 - Two small files are kept in `~/.claude/deck-cache/` on your own computer, so another app there (a desktop widget, say) can show the same numbers. Nothing is sent anywhere. `usage.json` (1.22.0) is the gauge's reading: each limit's percent used and reset time, the context percent and the session's cost, written at most every 30 seconds. `needs_me.json` (Inbox 1.4.0) is the Inbox's list of what needs you: sender, subject or channel, a snippet of up to 120 characters, the link, plus counts; it is rewritten after each check. Delete the folder whenever you like; the files come back while the app is open. They are written with `sh`, so on Windows they are skipped and everything else works.
 - To add your own words and quotes, edit `data/words.json` and `data/quotes.json`.
 - To add a terminal session to Code Rain's header, add it to `data/terminal-sessions.json` (the file says how) and run `npx -y tsx tools/make-terminal-head.mts`.
@@ -209,6 +251,6 @@ If you put a theme on and the picture behind the chat does not appear (the Deck'
 
 ## Releasing
 
-Bump `version` in `.claude-plugin/plugin.json` and `band/.claude-plugin/plugin.json` on every release, even for a small fix, and in `inbox/.claude-plugin/plugin.json` when the Inbox changes. Installed copies only update when the version changes, and **Check for updates** compares it too.
+Bump `version` in `.claude-plugin/plugin.json` and `band/.claude-plugin/plugin.json` on every release, even for a small fix, and in `inbox/.claude-plugin/plugin.json` or `stadium/.claude-plugin/plugin.json` when the Inbox or Stadium changes. Installed copies only update when the version changes, and **Check for updates** compares it too.
 
-Run the Band's and the Inbox's tests from their own folders (`band/`, `inbox/`): from the repository root they load the Deck instead and fail.
+Run the Band's, the Inbox's and Stadium's tests from their own folders (`band/`, `inbox/`, `stadium/`): from the repository root they load the Deck instead and fail.

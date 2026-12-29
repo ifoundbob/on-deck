@@ -2,7 +2,7 @@
 
 A side pane of the Gmail threads and Slack messages that need you. `/inbox` opens it; `/inbox refresh` checks now.
 
-- Every two minutes it lists unread inbox threads from the last four days (promotions, social and forums left out).
+- Every two minutes one open session lists unread inbox threads from the last four days (promotions, social and forums left out).
 - A thread that is new, or has a new reply, is read once (the newest message, quoted history cut) and sorted by Haiku:
   reply, to do, fyi, or automated, with a strict rule: on CC or a list and not named in the message means fyi.
   Your own mail is never sent to the model; starred threads always show; a failed sort shows as "unsorted" and is retried.
@@ -45,3 +45,18 @@ After each check, and whenever you hide, archive or re-sort an item, the list of
 `emailUnread` is Gmail's own unread total for the inbox. At most one write per 30 seconds, with one trailing write so
 the last change is kept; a temporary file is renamed into place, so a reader never sees half a file. The write is never
 waited for, so it cannot slow a check or a button. A failed check leaves the file as it was. Nothing leaves the computer.
+
+## One session checks for all (1.5.0)
+
+Every open session used to ask Gmail and Slack by itself every two minutes, so ten open sessions asked ten times. Now one
+of them checks and the others show what it found.
+
+- The checking moves to the session you last typed in, so its toasts appear where you are. When that session closes,
+  another takes over within a minute or so.
+- A session whose Gmail or Slack connector fails hands the checking to one where it works.
+- **Archive**, **Read**, **Hide**, **Done**, **Not me** and **Needs me** count in every session, also when a check was
+  running as you pressed. **Not me** now relabels every thread kept from that sender, not only the one you pressed.
+- A thread the model cannot sort is tried three times, then at every tenth check; **Refresh** tries it at once.
+- **Ask Claude** quotes the sender and subject, so their words cannot pass for yours.
+
+After updating, a session that was already open keeps the old checking until it is restarted.

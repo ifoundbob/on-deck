@@ -11,7 +11,7 @@ import { isBandInk, rainBand } from './rainband'
 import { ampBand, isBandSkin } from './ampband'
 import { antBand } from './antband'
 import { cutBand } from './cutband'
-import { BAND_TALL, BAND_WIDE, pastryBand } from './pastryband'
+import { BAND_WIDE, pastryBand } from './pastryband'
 import { INKS, paperBand } from './paperband'
 import type { Ink } from './paperband'
 import type { FarmLight } from './antband'
@@ -19,6 +19,8 @@ import { vegasBand, vegasHour } from './vegasband'
 import type { VegasHour } from './vegasband'
 
 const isOn = atom({ plugin: 'on-deck-band', key: 'isOn' } as const, true)
+// A drawing that says how it fills its frame is given the band's height; any other keeps its own proportions.
+const tallOf = (source: string): { height?: number } => (source.slice(0, source.indexOf('>')).includes('preserveAspectRatio') ? { height: TALL } : {})
 // It snows a little deeper with every finished turn, until the pile is as deep as it gets.
 const depth = atom({ plugin: 'on-deck-band', key: 'depth' } as const, 0)
 // The scene behind the chat, heard as a theme is set: on Googie the band is a desert at dusk and no snow falls on the desert.
@@ -177,7 +179,7 @@ export const register: Register = on => {
 
   on('turn.complete', async ($, e, next) => {
     const done = await next(e)
-    if (e.agentId === undefined) await update($, depth, deep => Math.min(DEEPEST, deep + 1))
+    if (e.agentId === undefined && (await read($, depth)) < DEEPEST) await update($, depth, deep => Math.min(DEEPEST, deep + 1))
     // A theme set before this mod (re)loaded is only known from the backdrop's drawing: note it here, where a write may happen.
     if (drawnScene !== '' && (await read($, scene)) === '') await update($, scene, () => drawnScene)
 
@@ -219,8 +221,8 @@ export const register: Register = on => {
       const band = paperBand(mood)
       return (
         <Box flexDirection="column" height={1} flexShrink={0}>
-          <Box position="absolute" top={0} left={-1} right={-1} flexDirection="column">
-            <Svg source={band.svg} alt={band.alt} width={BAND_WIDE} height={BAND_TALL} />
+          <Box position="absolute" bottom={-0.7} left={-1} right={-1} flexDirection="column">
+            <Svg source={band.svg} alt={band.alt} width={BAND_WIDE} {...tallOf(band.svg)} />
           </Box>
         </Box>
       )
@@ -231,8 +233,8 @@ export const register: Register = on => {
       const band = pastryBand(mood)
       return (
         <Box flexDirection="column" height={1} flexShrink={0}>
-          <Box position="absolute" top={0} left={-1} right={-1} flexDirection="column">
-            <Svg source={band.svg} alt={band.alt} width={BAND_WIDE} height={BAND_TALL} />
+          <Box position="absolute" bottom={-0.7} left={-1} right={-1} flexDirection="column">
+            <Svg source={band.svg} alt={band.alt} width={BAND_WIDE} {...tallOf(band.svg)} />
           </Box>
         </Box>
       )
@@ -247,17 +249,14 @@ export const register: Register = on => {
       })() : undefined
     if (vegas === undefined && !isDesert(now) && !isFrozen(now)) return next(e)
 
-    // The drawing is half a line taller than its row, so it hangs through the strip's padding to the bottom edge.
+    const strip = vegas ?? (isDesert(now)
+      ? { svg: roadside(), alt: 'A strip of desert at dusk above the message box, saguaros and all, crossed now and then by a tumbleweed, a roadrunner, a coyote, a jackrabbit or a gila monster, with a little saucer looping over it' }
+      : { svg: drift(await read($, depth)), alt: 'Snow piling up above the message box' })
+    // The drawing is taller than its row. It stands on the strip's bottom edge and rises from there, so that none of it is cut.
     return (
       <Box flexDirection="column" height={1} flexShrink={0}>
-        <Box position="absolute" top={0} left={-1} right={-1} flexDirection="column">
-          {vegas !== undefined ? (
-            <Svg source={vegas.svg} alt={vegas.alt} width={WIDE} height={TALL} />
-          ) : isDesert(now) ? (
-            <Svg source={roadside()} alt="A strip of desert at dusk above the message box, saguaros and all, crossed now and then by a tumbleweed, a roadrunner, a coyote, a jackrabbit or a gila monster, with a little saucer looping over it" width={WIDE} height={TALL} />
-          ) : (
-            <Svg source={drift(await read($, depth))} alt="Snow piling up above the message box" width={WIDE} height={TALL} />
-          )}
+        <Box position="absolute" bottom={-0.7} left={-1} right={-1} flexDirection="column">
+          <Svg source={strip.svg} alt={strip.alt} width={WIDE} {...tallOf(strip.svg)} />
         </Box>
       </Box>
     )
