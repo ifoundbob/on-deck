@@ -100,6 +100,9 @@ export function skinMain(pack: SkinPack, look: { playing: string; isHeld: boolea
           const [row, column] = cell(one) ?? [0, 30]
           return one === ' ' ? '' : `<svg x="${place * 5}" width="5" height="6" viewBox="${column * 7 + 1} ${row * 8 + 1} 5 6"><use href="#f"/></svg>`
         }).join('')
+  // Behind the title lies a row of the skin's own blank, the last of its letters' first row (the two before it hold the end of a wide @):
+  // some skins have words printed there. Each goes a pixel under the next, or the printed words would show in the seams.
+  const under = Array.from({ length: 31 }, (_, one) => `<svg x="${one * 5}" width="6" height="6" viewBox="211 1 6 6"><use href="#f"/></svg>`).join('')
   const place = (x: number, name: string): string => `<svg x="${x}" y="26" width="9" height="13" viewBox="0 0 9 13"><g class="${name}"><use href="#d"/></g></svg>`
   const still = (x: number, digit: number): string => `<svg x="${x}" y="26" width="9" height="13" viewBox="0 ${digit * 20} 9 13"><use href="#d"/></svg>`
   // The song's knob goes about a pixel at a time, each step a whole number of beats, and arrives with the song.
@@ -122,7 +125,7 @@ export function skinMain(pack: SkinPack, look: { playing: string; isHeld: boolea
       (isWin ? still(48, 0) + still(60, 7) + still(78, 7) + still(90, 7) : place(48, 'h') + place(60, 'm') + place(78, 'k') + place(90, 's')) +
       '<svg x="24" y="43" width="76" height="16" viewBox="0 0 76 16">' +
       BARS.map((tall, bar) => `<g transform="translate(${bar * 4} -2)"><g class="${bar % 2 === 0 ? 'b' : 'c'}" style="--h:${tall};animation-delay:-${(((bar * 11) % 18) * 2 * BEAT).toFixed(6)}s"><use href="#c"/></g></g>`).join('') + '</svg>' +
-      `<svg x="111" y="27" width="154" height="6" viewBox="0 0 154 6"><g class="t"><use href="#l"/><use href="#l" x="${run}"/></g></svg>` +
+      `<svg x="111" y="27" width="154" height="6" viewBox="0 0 154 6">${under}<g class="t"><use href="#l"/><use href="#l" x="${run}"/></g></svg>` +
       image(pack.volume[Math.round(Math.min(1, Math.max(0, (song?.volume ?? 80) / 100)) * 27)] ?? '', 107, 57, 68, 13) +
       image(pack.eqKey[isMixerShown ? 1 : 0] ?? '', 219, 58, 23, 12) + image(pack.listKey[isListShown ? 1 : 0] ?? '', 242, 58, 23, 12) +
       image(pack.shuffle[song?.isShuffled === true ? 1 : 0] ?? '', 164, 89, 47, 15) +

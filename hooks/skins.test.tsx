@@ -275,6 +275,17 @@ test('titles the skin has no letters for are written plainly, and nothing in a t
   expect(skinMain(pack, { ...look, playing: 'x'.repeat(5000) }).length < 30000).toBe(true)
 })
 
+test('words a skin has printed where the title goes never show through it', () => {
+  const pack = parsePack(JSON.stringify(packOf('A.wsz')))!
+  // The skin's blank from one end of the window (154 wide) to the other, each a pixel under the next, and behind the title.
+  for (const playing of ['Some Singer - A Song Of Many Words', 'a b', '東京']) {
+    const source = skinMain(pack, { playing, isHeld: false, isWin: false, now: 0, isListShown: true, isMixerShown: true })
+    const strip = source.slice(source.indexOf('viewBox="0 0 154 6">'))
+    const blanks = [...strip.slice(0, strip.indexOf('<g class="t">')).matchAll(/<svg x="(\d+)" width="6" height="6" viewBox="211 1 6 6"><use href="#f"\/>/g)].map(one => Number(one[1]))
+    expect(blanks).toEqual(Array.from({ length: 31 }, (_, one) => one * 5))
+  }
+})
+
 test('the SONGS list goes along with the song, a press on a row plays from there, and its name opens the playlist', async ($, on) => {
   const { sent, nexts, kept, plays } = desk(on, { 'amp-skin': 'Alpha.wsz' })
   plays.isShuffled = false
