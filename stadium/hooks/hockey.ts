@@ -3,6 +3,7 @@
 // The feed's clock counts up.
 import { gameHead, num, str } from './feed'
 import { surname } from './hoops'
+import { rinkWhistle } from './calls'
 import type { GameHead } from './feed'
 import type { GameView, KeyPlay, RinkKind, RinkStep, RinkTeam, RinkView, Side, Sport } from '../types'
 
@@ -212,6 +213,7 @@ export function rinkViewAt(g: RinkGame, at: number, isFresh: boolean, isReplay: 
     phase: isOver ? 'final' : isBreak ? 'half' : 'live',
     isFresh: isFresh && lastAt === at,
     rink: {
+      whistle: past.slice(lastAt + 1).reduce<string | null>((w, s) => rinkWhistle(s.text, s.kind) ?? w, null),
       last, home: tally('home'), away: tally('away'), now, period: newest.period, clock: newest.isShootout ? '' : clockText(length - newest.secs), isPlayoff: g.isPlayoff,
       score: { home: newest.home, away: newest.away }, shootout: newest.isShootout ? { home: newest.soHome, away: newest.soAway } : null,
       power: isOver || newest.isShootout ? null : powerAt(past, now),

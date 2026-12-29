@@ -24,6 +24,16 @@ A mod for the Claude desktop app. It adds a usage gauge above the prompt, a side
 - **Pressed Paper:** a quiet, one-colour theme: a sheet of handmade paper with its fibres lit from the side, leaf shadows that sway and a patch of sunlight that drifts across it. Pick one of eleven inks (red, orange, gold, green, teal, blue, violet, pink, sage, slate, sand) and a shade from 1 (soft) to 10 (rich); the whole app takes the colour. The leaves stir while Claude works, the light pools warm when it is your turn, a cloud passes when a tool keeps failing, and when a long job is done (or on a win, in place of fireworks) two bursts of paper confetti fly up from the corners and pressed petals drift down. The Deck's pane gets a deckle-edged paper label as its header, and its cards turn the ink's deep shades. `/paper still` holds it still.
 - **Vegas:** the Las Vegas skyline from the desert, alive. The sun and moon cross the sky, and the sky runs from day to dusk to night on today's real sunrise and sunset in Las Vegas. The weather is live too, read from Open-Meteo every 15 minutes: clouds drift with the wind, rain falls, and a thunderstorm brings lightning. After dark the hotel windows come on, the pyramid's beam goes up and the High Roller's lights chase. The Sphere plays shows all day: the yellow emoji, the Earth, a basketball, an eye, the moon and fireworks, depending on the hour. The Welcome to Las Vegas sign's bulbs chase in front. The Deck's side pane changes with the hour too. When a piece of your work is finished, fireworks go up over the Strip.
 
+## The menu
+
+Three big buttons, each with a little Claude, and under them the pages of the one you are in: **Today** (Calendar, Sky and, with its plugin, the Inbox), **Read** (This Day, Word and Quote) and **Look** (Themes, the scene by itself, and the pages of the Stadium and the Reef Tank while they are on).
+
+On Stadium, Vegas, Googie Signs, the Frozen Lake and Code Rain the button you are on is a small stage in the theme's own place, and little Claude plays a part on it: warms up with the ball of the sport you follow, deals cards, spins a hoop, skates, writes the code. Every other theme has the plain ones, bottom right:
+
+![The menu on Stadium, Vegas, Googie Signs, the Frozen Lake, Code Rain and the plain one](screenshots/menus.png)
+
+DECKAMP keeps its player's own menu. In the terminal, which draws no pictures, the menu is a few lines of links. The movement stops where the system asks for less motion.
+
 ## The pages
 
 Each page opens on a small drawn scene with the day's facts in it:
@@ -112,7 +122,7 @@ It covers the NFL, NBA, WNBA, NHL, college football, men's and women's college b
 
 ![Basketball, hockey, soccer and rugby](screenshots/stadium-sports.jpg)
 
-The game itself plays in a band above the message box, so you can follow it with the side pane closed:
+The game itself plays in a band above the message box, so you can follow it with the side pane closed. A little referee calls each play in a word bubble, from what the feed says: the yards, the foul, the penalty minutes, the goal:
 
 ![The five sports' bands](screenshots/stadium-bands.png)
 

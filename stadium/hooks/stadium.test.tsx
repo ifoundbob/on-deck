@@ -1,9 +1,12 @@
+import { courtSays, courtWhistle, pitchSays, pitchWhistle, rinkSays, rinkWhistle, rugbySays } from './calls'
+import type { HoopStep, PitchStep, RinkStep, RugbyStep } from '../types'
 import { expect, test } from 'claude-code/testing'
 import { kit } from './bandkit'
 import { scoreLine } from './board'
 import { tellApart, findGame, keysOf, parseGame, parseSlate, isThin, placeIn, reached, shortPlay, viewAt } from './feed'
 import { courtBand } from './courtband'
-import { footballBand } from './gameband'
+import { footballBand, saysOf } from './gameband'
+import { speak } from './bandkit'
 import { pitchBand } from './pitchband'
 import { rinkBand } from './rinkband'
 import { rugbyBand } from './rugbyband'
@@ -38,6 +41,71 @@ const FEED = {
     play('c', 'Passing Touchdown', 'Passer pass short left to Catcher for 8 yards, TOUCHDOWN.', 8, 65, 1, 10, 0, 7, 80, { scoringPlay: true, scoringType: { displayName: 'Touchdown' } }),
   ] } },
 }
+
+test('the referee says what happened, in a bubble that stays in the picture', () => {
+  const base = { ...parseGame(FEED)!.steps[0]!, isTurnover: false, scored: null, isTouchdown: false }
+  const says = (o: object) => saysOf({ ...base, ...o }).words
+  const run = { kind: 'rush', type: 'Rush', off: 'home', poss: 'home', from: 30, down: 2 }
+  expect(says({ ...run, to: 35, text: 'Up the middle for 5 yards.' })).toBe('+5')
+  expect(says({ ...run, to: 42, down: 1, text: 'Left end for 12 yards.' })).toBe('+12, first down!')
+  expect(says({ ...run, to: 72, down: 1, text: 'Left end for 42 yards.' })).toBe('+42! Wow!')
+  expect(says({ ...run, to: 30, text: 'Up the middle for no gain.' })).toBe('No gain')
+  expect(says({ ...run, to: 23, kind: 'sack', type: 'Sack', text: 'Sacked for -7 yards.' })).toBe('Sack! \u22127')
+  expect(saysOf({ ...base, ...run, to: 20, kind: 'penalty', type: 'Penalty', text: 'PENALTY on MIN, Holding, 10 yards.' } as typeof base)).toEqual({ words: 'Flag! \u221210', paper: '#ffe07a' })
+  expect(says({ ...run, to: 30, kind: 'incomplete', type: 'Pass Incompletion' })).toBe('Incomplete!')
+  expect(says({ kind: 'kick', type: 'Punt', text: 'Punts 45 yards, fair catch.' })).toBe('Fair catch!')
+  expect(says({ kind: 'kick', type: 'Field Goal Missed', text: '52 yard field goal is No Good.' })).toBe('No good!')
+  expect(says({ kind: 'kick', type: 'Field Goal Good', text: '', scored: 'home' })).toBe('It\u2019s good!')
+  expect(says({ type: 'Passing Touchdown', scored: 'home', isTouchdown: true })).toBe('Touchdown!')
+  expect(says({ type: 'Pass Interception Return', isTurnover: true })).toBe('Interception!')
+  expect(says({ kind: 'pause', type: 'Two-minute warning', text: '' })).toBe('Two minutes!')
+  expect(says({ kind: 'pause', type: 'End Period', text: '', period: 2 })).toBe('')
+  // at either end he has no room behind him: the bubble goes over his head, and never out of the picture
+  for (const x of [24, 60, 130, 500, 900, 976])
+    for (const side of [1, -1] as const) {
+      const [left = -1, wide = 0] = [/<rect x="([\d.-]+)"/, /width="([\d.]+)"/].map(r => Number(speak(x, 91, side, 'Turnover on downs!').match(r)?.[1]))
+      expect(left >= 6 && left + wide <= 994.1).toBe(true)
+    }
+  expect(speak(100, 91, 1, '')).toBe('')
+})
+
+test('the other four referees speak too, from what the feed tells', () => {
+  const rink = { kind: 'save', type: 'Shot', text: '', minutes: 0, isShootout: false, isPower: false, isShort: false }
+  const ice = (o: object, isThird = false) => rinkSays({ ...rink, ...o } as unknown as RinkStep, isThird).words
+  expect(ice({ kind: 'penalty', type: 'Tripping', minutes: 2 })).toBe('Two minutes, tripping!')
+  expect(ice({ kind: 'penalty', type: 'Too Many Men on the Ice', minutes: 2 })).toBe('Two minutes, too many men!')
+  expect(ice({ kind: 'miss', text: 'A Player Wrist Shot Hit Left Post' })).toBe('Off the post!')
+  expect(ice({ kind: 'miss', text: 'A Player Snap Shot Wide Right' })).toBe('Wide!')
+  expect(ice({ kind: 'goal' }, true)).toBe('Hat trick!')
+  // a whistle after the play, and nothing once the puck is dropped
+  expect([rinkWhistle('Icing', 'other'), rinkWhistle('Off-side', 'other'), rinkWhistle('Goalie Stopped', 'other'), rinkWhistle('A faceoff won', 'face')]).toEqual(['Icing!', 'Offside!', null, ''])
+
+  const shot = { kind: 'shot', type: 'Jump Shot', text: '', isMade: true, isThree: false, isDunk: false, points: 2, clock: '4:10', at: null }
+  const court = (o: object, isAndOne = false) => courtSays({ ...shot, ...o } as unknown as HoopStep, isAndOne).words
+  expect(court({})).toBe('+2')
+  expect(court({ isThree: true, points: 3, at: { x: 25, y: 24 } })).toBe('+3!')
+  expect(court({ isThree: true, points: 3, at: { x: 25, y: 31 } })).toBe('+3, from way out!')
+  expect(court({ isDunk: true, type: 'Alley Oop Dunk Shot' })).toBe('+2, alley-oop!')
+  expect(court({ clock: '0.0' })).toBe('+2, at the buzzer!')
+  expect(court({ isMade: false, text: 'A Center blocks A Guard \'s 3-foot layup' })).toBe('Blocked!')
+  expect(court({ kind: 'foul', type: 'Shooting Foul' }, true)).toBe('And one!')
+  expect(court({ kind: 'turnover', type: 'Shot Clock Turnover' })).toBe('Shot clock!')
+  expect(courtWhistle('Coach\'s Challenge (Overturned)')).toBe('Overturned!')
+  expect(courtWhistle('Substitution')).toBe(null)
+
+  const kick = { kind: 'foul', type: 'Foul', text: '', isRed: false, isPenalty: false, isOwn: false, isShootout: false }
+  const pitch = (o: object) => pitchSays({ ...kick, ...o } as unknown as PitchStep).words
+  expect(pitch({})).toBe('Free kick!')
+  expect(pitch({ type: 'Handball' })).toBe('Handball!')
+  expect(pitch({ kind: 'goal', type: 'Goal - Header' })).toBe('Goal! What a header!')
+  expect(pitch({ kind: 'card', type: 'Red Card', text: 'Second yellow card to A Player for a bad foul.', isRed: true })).toBe('Second yellow! Off you go!')
+  expect(pitch({ kind: 'note', type: '', text: 'Fourth official has announced 1 minutes of added time.' })).toBe('+1 minute!')
+  expect(pitch({ kind: 'note', type: '', text: 'VAR Decision: No Goal Leeds 1-0 Portsmouth.' })).toBe('No goal!')
+  expect(pitchWhistle('Start Delay', 'Delay in match because of an injury A Player (Leeds).')).toBe('Physio, please!')
+
+  const rugby = (kind: string) => rugbySays({ kind } as unknown as RugbyStep).words
+  expect(['try', 'conversion', 'penalty', 'missed', 'yellow', 'other'].map(rugby)).toEqual(['Try! +5', 'It\u2019s good! +2', 'It\u2019s good! +3', 'No good!', 'Ten minutes!', ''])
+})
 
 test('the feed becomes plays, and the delay holds them back', () => {
   const g = parseGame(FEED)!

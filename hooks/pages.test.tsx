@@ -232,7 +232,7 @@ test('Stadium has its tile only where it is installed; a press puts it up, and i
   expect(stored.look).toBe('off')
   await ui.unmount()
   ui = await $.ui.mount(PANE)
-  expect((await ui.find({ type: 'Markdown', text: '🏒 Stadium' })) !== undefined).toBe(true)
+  expect((await ui.find({ key: 'page-stadium' })) !== undefined).toBe(true)
   expect((await ui.find({ type: 'Markdown', text: '✓ Stadium' })) !== undefined).toBe(true)
   // another theme takes it off by its own command first, so that it does not come back with the next session
   await ui.press({ key: 'theme-link-googie', link: { href: 'https://deck.local/theme/googie' } })
@@ -277,5 +277,46 @@ test('every scene of every style is a whole picture with the facts in it', () =>
     expect(sky.includes('57°') && sky.includes('Cloudy') && sky.includes('feels like 50°')).toBe(true)
     // nobody plays slots, replays or quips over a grave event
     expect(/TIME MACHINE|INSTANT REPLAY|Time-o-rama|1908!|Montreal/.test(grave)).toBe(false)
+  }
+})
+
+test('the menu shows the pages of the group you are in, and the plain links where there are no pictures', async ($, on) => {
+  const { state } = world(on, 'word')
+  const ui = await $.ui.mount(PANE)
+  await settle()
+  const has = async (one: any, key: string): Promise<boolean> => (await one.find({ key })) !== undefined
+  for (const key of ['go-today', 'go-read', 'go-look', 'page-onthisday', 'page-word', 'page-inspiration']) expect(await has(ui, key)).toBe(true)
+  // the pages of the other groups wait until you are there, and the Inbox is only where its plugin is
+  for (const key of ['page-sky', 'page-themes', 'page-inbox']) expect(await has(ui, key)).toBe(false)
+  await ui.press({ key: 'go-today' })
+  await ui.unmount()
+  expect(state.paneKind).toBe('calendar')
+  const today = await $.ui.mount(PANE)
+  await today.press({ key: 'page-sky' })
+  await today.unmount()
+  expect(state.paneKind).toBe('sky')
+  const text = await $.ui.mount({ ...PANE, surface: 'terminal' } as never)
+  expect((await text.findAll({ type: 'Markdown' })).length >= 3).toBe(true)
+  await text.unmount()
+})
+
+test('the big button you are on is never the colour of little Claude, and only it plays', () => {
+  const STADIUMS = ['stadium', 'stadium-hoops', 'stadium-rink', 'stadium-pitch', 'stadium-rugby'].map(key => ['stadium', key, '#ff8a1f'])
+  const RAINS = ['code-rain', 'code-rain-red', 'code-rain-cyan', 'code-rain-amber', 'code-rain-violet', 'code-rain-pink'].map(key => ['code-rain', key, ''])
+  for (const [theme = '', key = '', plate = ''] of [...STADIUMS, ['frozen', 'frozen', '#ffb35a'], ['vegas', 'vegas', '#b3122f'], ['googie', 'googie', '#ff4fa0'], ...RAINS]) {
+    const menu = kitOf(theme, key)?.menu
+    const hero = menu?.hero?.bind(menu)
+    if (menu === undefined || hero === undefined) throw new Error(`no buttons for ${key}`)
+    for (const id of ['today', 'read', 'look'])
+      for (const mood of ['asks', 'busy', 'done', 'rests'] as const) {
+        const now = hero(id, true, mood)
+        const away = hero(id, false, mood)
+        expect(/undefined|NaN/.test(now + away)).toBe(false)
+        expect(now.length < 60_000 && now.includes('prefers-reduced-motion') && away.includes('prefers-reduced-motion')).toBe(true)
+        // the theme's own colour is the name plate, not what stands behind the figure
+        expect(now.lastIndexOf(`fill="${plate === '' ? menu.pageNow : plate}"`) > now.lastIndexOf('class="hop"')).toBe(true)
+        expect(/\.(ball|wag|pace|dig|mug|fl|hand|hoop|deal|shot|copy)\{/.test(away)).toBe(false)
+      }
+    expect(hero('today', true, 'asks').includes('.wag{') && !hero('today', true, 'busy').includes('.wag{')).toBe(true)
   }
 })

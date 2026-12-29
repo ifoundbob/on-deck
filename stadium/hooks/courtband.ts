@@ -1,6 +1,7 @@
 // The band of a basketball game: the floor from the stands. Each shot rises from its real
 // place, and the last makes and misses stay on the wood. A run heats the ball up. The home side shoots at the right.
-import { BIG, COND, FAR, NEAR, R, SKIN, at, awayShirt, capOf, crew, filling, isRivalOf, lastName, lit, little, moment, n1, party, patch, picture, referee, tag, trail, winners } from './bandkit'
+import { BIG, NEAR, R, SKIN, at, awayShirt, capOf, crew, filling, isRivalOf, lastName, lit, little, moment, n1, party, patch, picture, referee, trail, winners, speak } from './bandkit'
+import { courtSays } from './calls'
 import { untilText } from './board'
 import { esc } from './field'
 import { LEAGUES, periodName } from './leagues'
@@ -178,11 +179,10 @@ export function courtBand(v: GameView, fan: string, now: number): { svg: string;
       ball = `<g${isActed && !dunk ? ' class="ball"' : ''} transform="translate(${end[0]} ${end[1]})">${isHot && !s.isDunk ? `<g transform="translate(0 1)">${FLAME}</g>` : ''}${BALL}</g>`
       // the dunker hangs on the rim
       if (dunk) after = `<g${isActed ? ' class="hang"' : ''}><use href="#${side === 'home' ? 'hp' : 'vp'}0" transform="translate(${n1(rx - up * 6)} ${ry + 13}) scale(${1.35 * up} 1.35)"/></g>`
-      const label = s.isMade ? `+${s.points}` : 'Miss'
-      after += `<g${isActed ? ' class="set"' : ''}>${tag(dunk || Math.abs(x - rx) < 90 ? rx - up * 62 : x, dunk || Math.abs(x - rx) < 90 ? 39.5 : Math.max(39.5, y - 19), label, s.isMade ? '#ffffff' : '#f0c9a4', s.isMade ? 18 : 14)}</g>`
     }
-    const call: Call = s.kind === 'foul' ? 'arm' : isTry && s.isMade ? (s.isThree ? 'good' : 'first') : isTry ? 'stand' : s.kind === 'turnover' ? 'first' : 'stand'
-    const refAt = isRest ? 500 : at(up * 0.16, 0.95)[0]
+    const says = h.whistle ? { words: h.whistle } : courtSays(s, h.isAndOne)
+    const call: Call = h.whistle || s.kind === 'foul' ? 'arm' : isTry && s.isMade ? (s.isThree ? 'good' : 'first') : isTry ? 'stand' : s.kind === 'turnover' ? 'first' : 'stand'
+    const refAt = isRest ? 500 : at(up * 0.28, 0.95)[0]
     play = `${isRest ? '' : marks(h, inks, s.kind === 'shot' && s.at !== null ? 1 : 0)}${basket(-1, false, isHotLeft)}${basket(1, false, isHotRight)}${crew(men, 1.32)}${shot}${ball}${after}`
     // the moments worth the big letters: a dunk, a run that reaches ten, and the lead changing hands late
     const crossed = run !== null && s.points > 0 && run.points >= 10 && run.points - s.points < 10
@@ -190,14 +190,14 @@ export function courtBand(v: GameView, fan: string, now: number): { svg: string;
     isBig = v.isFresh && words !== ''
     if (isBig) {
       isRival = isRivalOf(fan, teamOf(side), home, away)
-      big = moment(words, teamOf(side), isRival, party(teamOf(side), crossed || isLate ? 70 : 26), words.length > 9 ? 40 : 46, true)
+      big = moment(words, teamOf(side), isRival, party(teamOf(side), crossed || isLate ? 70 : 26))
     }
-    play += `<g${isBig ? ' class="late"' : ''}>${referee(refAt, 94, call, up)}</g>`
+    play += `<g${isBig ? ' class="late"' : ''}>${referee(refAt, 94, call, up)}${speak(refAt, 94, up === 1 ? -1 : 1, says.words, says.paper, says.ink, isActed && !isBig ? 0.95 : 0)}</g>`
   } else if (v.phase === 'half') play = basket(-1, false, false) + basket(1, false, false) + show(home, away)
-  else if (won !== null) play = basket(-1, true, false) + basket(1, true, false) + winners(teamOf(won), !isRivalOf(fan, teamOf(won), home, away), true)
+  else if (won !== null) play = basket(-1, true, false) + basket(1, true, false) + winners(teamOf(won), !isRivalOf(fan, teamOf(won), home, away), 'That’s the game!', true)
   else {
     const [x] = at(0, 0.6)
-    play = basket(-1, false, false) + basket(1, false, false) + referee(x, 66, 'arm', 1, 1.2) + crew([{ x: x - 13, y: 78, id: 'hp0', look: 1, isFixed: true }, { x: x + 13, y: 78, id: 'vp0', look: -1, isFixed: true }, ...[-64, -44, 46, 66].flatMap((d, i): Man[] => [{ x: x + d, y: 60 + (i % 2) * 24, id: `hp${i % 3}`, look: d > 0 ? -1 : 1 }, { x: x + d + 12, y: 66 + (i % 2) * 20, id: `vp${i % 3}`, look: d > 0 ? -1 : 1 }])], 1.25) + `<g transform="translate(${x} 56)">${BALL}</g>`
+    play = basket(-1, false, false) + basket(1, false, false) + referee(x, 66, 'arm', 1, 1.2) + crew([{ x: x - 13, y: 78, id: 'hp0', look: 1, isFixed: true }, { x: x + 13, y: 78, id: 'vp0', look: -1, isFixed: true }, ...[-64, -44, 46, 66].flatMap((d, i): Man[] => [{ x: x + d, y: 60 + (i % 2) * 24, id: `hp${i % 3}`, look: d > 0 ? -1 : 1 }, { x: x + d + 12, y: 66 + (i % 2) * 20, id: `vp${i % 3}`, look: d > 0 ? -1 : 1 }])], 1.25) + `<g transform="translate(${x} 56)">${BALL}</g>` + (v.phase === 'pre' && v.kickoff - now < 900_000 ? speak(x + 2, 60, 1, 'Ready to jump?') : '')
   }
   const lead = a - b
   const share = won !== null ? (won === 'home' ? 0.94 : 0.06) : s === null ? 0.5 : s.win ?? Math.max(0.1, Math.min(0.9, 0.5 + lead / 40))

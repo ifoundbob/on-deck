@@ -1,6 +1,7 @@
 // The band of a hockey game: the rink from the stands. Every try is shown from its real
 // place, the home side shooting right; the penalty box has the power play's clock. Between periods Claude drives the ice machine.
-import { BIG, COND, NEAR, R, at, awayShirt, crew, filling, isRivalOf, lastName, lit, little, moment, n1, party, patch, picture, referee, ring, tag, trail, winners } from './bandkit'
+import { BIG, COND, NEAR, R, at, awayShirt, crew, filling, isRivalOf, lastName, lit, little, moment, n1, party, picture, referee, ring, trail, winners, speak } from './bandkit'
+import { rinkSays } from './calls'
 import { untilText } from './board'
 import { esc, lift } from './field'
 import { clockText, rinkPeriod } from './hockey'
@@ -89,14 +90,11 @@ function told(s: RinkStep): string {
     return helped.length === 0 ? who : `${who}, from ${helped.join(' and ')}`
   }
   const by = lastName(s.goalie)
-  return who === '' ? '' : s.kind === 'save' ? `${who} shoots, ${by === '' ? 'saved' : `${by} saves`}` : s.kind === 'miss' ? `${who} shoots wide` : s.kind === 'block' ? `${who}'s shot is blocked` : s.kind === 'hit' ? `Hit by ${who}` : s.kind === 'take' ? `${who} steals the puck` : s.kind === 'penalty' ? `${who}, ${s.minutes} min${/^[a-z' -]+$/i.test(s.type) ? ` for ${s.type.toLowerCase()}` : ''}` : ''
+  return who === '' ? '' : s.kind === 'save' ? `${who} shoots, ${by === '' ? 'saved' : `${by} saves`}` : s.kind === 'miss' ? `${who} ${/hit (left|right) post/i.test(s.text) ? 'hits the post' : /off crossbar/i.test(s.text) ? 'hits the crossbar' : /above crossbar/i.test(s.text) ? 'shoots over' : /wide/i.test(s.text) ? 'shoots wide' : 'misses'}` : s.kind === 'block' ? `${who}'s shot is blocked` : s.kind === 'hit' ? `Hit by ${who}` : s.kind === 'take' ? `${who} steals the puck` : s.kind === 'penalty' ? `${who}, ${s.minutes} min${/^[a-z' -]+$/i.test(s.type) ? ` for ${s.type.toLowerCase()}` : ''}` : ''
 }
 
 /** Who scored for the winners. */
 const scorers = (k: RinkView, won: Side | null): string => [...new Set(k.goals.filter(g => g.side === won).map(g => g.who.charAt(0) + g.who.slice(1).toLowerCase()))].join(', ')
-
-/** A label's place over the far boards, beside the penalty box while somebody sits in it. */
-const clear = (x: number, k: RinkView): number => (k.power === null || Math.abs(x - 500) > 80 ? x : x < 500 ? 420 : 580)
 
 /** The hats that fly for a third goal. */
 const hats = (t: Team): string => Array.from({ length: 34 }, (_, i) => `<g transform="translate(${(i * 137) % 1000} ${30 + ((i * 53) % 60)})"><g class="fall" style="animation-delay:-${n1(((i * 7) % 26) / 10)}s">${R(-4.5, -3, 9, 4.500, [t.color, '#ffd23c', '#ffffff', '#15181f', t.alt][i % 5]!, 'rx="1.500"')}${R(-7, 1, 14, 1.500, [t.color, '#ffd23c', '#ffffff', '#15181f', t.alt][i % 5]!)}</g></g>`).join('')
@@ -146,27 +144,27 @@ export function rinkBand(v: GameView, fan: string, now: number): { svg: string; 
     if (isActed) css = `@keyframes fly{from{transform:translate(${x}px,${y}px)}}.ball{animation:fly .7s cubic-bezier(.3,0,.7,1) .25s both}.draw{animation:draw .7s ease-in .25s both}.set{animation:set .3s .95s both}`
     const path = `M${x} ${y}L${end[0]} ${end[1]}`
     const shot = !isTry ? '' : `<path${isActed ? ' class="draw" pathLength="1"' : ' stroke-dasharray="6 4"'} d="${path}" fill="none" stroke="${s.kind === 'goal' ? '#ff2b3a' : side === 'home' ? home.color : away.color}" stroke-width="2.800" stroke-linecap="round"/>`
-    const word = s.kind === 'save' ? 'Save' : s.kind === 'miss' ? 'Wide' : s.kind === 'block' ? 'Blocked' : s.kind === 'hit' ? 'Hit' : s.kind === 'take' ? 'Steal' : ''
     const bang = s.kind !== 'hit' ? '' : `<path class="pop" d="M${x + up * 4} ${y - 17}l2.500 5 5.500-1.500-2 5 5 3-5.500 1.500.500 5.500-4.500-3.500-4 4-.500-5.500-5.500-.500 4.500-3.500-3-4.500 5.500.500z" fill="#ffd23c" stroke="#b9461f" stroke-width="1"/>`
-    const label = word === '' ? '' : tag(clear(isTry ? (s.kind === 'block' ? end[0] : goal[0]) : x, k), 39.5, word)
-    const call: Call = s.kind === 'goal' ? 'good' : s.kind === 'penalty' ? 'arm' : s.kind === 'miss' ? 'nope' : 'stand'
+    const isThird = isGoal && s.who !== '' && k.goals.filter(g => g.side === s.side && g.who === lastName(s.who).toUpperCase()).length === 3
+    // a whistle after the play is the newer thing to say
+    const says = k.whistle == null ? rinkSays(s, isThird) : { words: k.whistle }
+    const call: Call = k.whistle ? 'arm' : k.whistle === '' ? 'stand' : s.kind === 'goal' ? 'good' : s.kind === 'penalty' ? 'arm' : s.kind === 'miss' ? 'nope' : 'stand'
     const refAt = at(Math.max(-0.7, Math.min(0.7, spot[0] - up * 0.24)), 0.93)
     const puck = isTry ? end : ([x, y] as Spot)
-    play = `${marks(k, home, away, isTry ? 1 : 0)}${shot}${bang}${crew(men)}<g${isActed ? ' class="ball"' : ''} transform="translate(${n1(puck[0])} ${n1(puck[1])})">${PUCK}</g>${net(-1)}${net(1)}<g${isActed ? ' class="set"' : ''}>${label}</g><g${isBig ? ' class="late"' : ''}>${referee(refAt[0], 93, call, up)}</g>${penaltyBox(k)}`
+    play = `${marks(k, home, away, isTry ? 1 : 0)}${shot}${bang}${crew(men)}<g${isActed ? ' class="ball"' : ''} transform="translate(${n1(puck[0])} ${n1(puck[1])})">${PUCK}</g>${net(-1)}${net(1)}<g${isBig ? ' class="late"' : ''}>${referee(refAt[0], 93, call, up)}${speak(refAt[0], 93, up === 1 ? -1 : 1, says.words, says.paper, says.ink, isActed && !isBig ? 0.95 : 0)}</g>${penaltyBox(k)}`
     if (isGoal && v.isFresh) {
       const [lx] = at(up * 0.965, 0.1)
       play += `<g class="lamp"><g class="beam"><path d="M${lx} 38l-74-13v26zM${lx} 38l74-13v26z" fill="#ff2b3a" opacity=".5"/></g><path d="M${lx - 6} 42v-4a6 6 0 0 1 12 0v4z" fill="#ff2b3a" stroke="#ffb3aa" stroke-width="1"/></g>`
     }
     if (isBig && scorer !== null) {
-      const isThird = s.who !== '' && k.goals.filter(g => g.side === s.side && g.who === lastName(s.who).toUpperCase()).length === 3
-      show = moment(isThird ? 'HAT TRICK' : 'GOAL', scorer, isRival, isThird ? hats(scorer) : party(scorer, 80), 46, true)
+      show = moment(isThird ? 'HAT TRICK' : 'GOAL', scorer, isRival, isThird ? hats(scorer) : party(scorer, 80))
     }
   } else if (v.phase === 'half') play = net(-1) + net(1) + machine(home)
-  else if (won !== null) { const t = won === 'home' ? home : away; play = net(-1) + net(1) + winners(t, !isRivalOf(fan, t, home, away), true) }
+  else if (won !== null) { const t = won === 'home' ? home : away; play = net(-1) + net(1) + winners(t, !isRivalOf(fan, t, home, away), 'That’s the game!', true) }
   else {
     // the two centres wait for the puck to drop
     const [x, y] = at(0, 0.66)
-    play = referee(x, 60, v.phase === 'final' ? 'stand' : 'arm', 1, 1.2) + crew([...goalies(), { x: x - 15, y, id: 'gh', look: 1, isFixed: true }, { x: x + 15, y, id: 'ga', look: -1, isFixed: true }], 1.2) + `<g transform="translate(${x} ${y})">${PUCK}</g>${net(-1)}${net(1)}`
+    play = referee(x, 60, v.phase === 'final' ? 'stand' : 'arm', 1, 1.2) + speak(x + 2, 60, 1, v.phase === 'final' ? 'That’s the game!' : v.kickoff - now < 900_000 ? 'Drop the puck!' : '') + crew([...goalies(), { x: x - 15, y, id: 'gh', look: 1, isFixed: true }, { x: x + 15, y, id: 'ga', look: -1, isFixed: true }], 1.2) + `<g transform="translate(${x} ${y})">${PUCK}</g>${net(-1)}${net(1)}`
   }
   const shots = k === null ? 0 : k.home.shots + k.away.shots
   const share = won !== null ? (won === 'home' ? 0.94 : 0.06) : k === null ? 0.5 : (k.home.shots + 4) / (shots + 8)

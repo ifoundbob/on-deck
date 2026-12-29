@@ -24,6 +24,8 @@ export type HoopTeam = { made: number; tried: number; threes: number; threesTrie
 export type HoopShot = { side: Side; x: number; y: number; isMade: boolean; isThree: boolean }
 // flow: [seconds played, home lead] at each basket. fouls: this quarter's, towards the bonus.
 export type HoopView = {
+  // whistle: what the referee calls for a stop after the last play (Icing!); '' when play goes on, null when there was none.
+  whistle?: string | null; isAndOne?: boolean
   last: HoopStep; home: HoopTeam; away: HoopTeam; run: { side: Side; points: number } | null; flow: [number, number][]; played: number
   shots: HoopShot[]; baskets: { side: Side; who: string; points: number }[]; isLeadChange: boolean
 }
@@ -38,6 +40,7 @@ export type RinkStep = {
 export type RinkTeam = { shots: number; hits: number; faceoffs: number; powerGoals: number; pim: number; periods: number[] }
 // now: seconds played. clock: what is left of the period. power: who has the extra skaters, and for how many seconds more.
 export type RinkView = {
+  whistle?: string | null
   last: RinkStep; home: RinkTeam; away: RinkTeam; now: number; period: number; clock: string; isPlayoff: boolean
   score: { home: number; away: number }; shootout: { home: number; away: number } | null
   power: { side: Side; left: number; isTwo: boolean } | null
@@ -55,6 +58,7 @@ export type PitchStep = {
 export type PitchTeam = { shots: number; onTarget: number; corners: number; fouls: number; offsides: number; yellows: number; reds: number; possession: number | null }
 // push: how close each try came and when, for the strip that shows who is pressing.
 export type PitchView = {
+  whistle?: string | null
   last: PitchStep; home: PitchTeam; away: PitchTeam; score: { home: number; away: number }; period: number; shootout: { home: number; away: number } | null
   goals: { side: Side; who: string; minute: string; isPenalty: boolean; isOwn: boolean; home: number; away: number }[]
   cards: { side: Side; who: string; minute: string; isRed: boolean }[]

@@ -2,7 +2,8 @@
 // field is the clock: kick-off at the left posts, half-time on the halfway line, full time at the right ones. The lead is a hill,
 // the home side's above the middle and the away side's below it, and each score stands where it came. Only what has a place by its
 // nature is acted out: a try over the line, a kick between the posts.
-import { BIG, COND, R, SKIN, at, awayShirt, crew, filling, isRivalOf, lastName, lit, little, moment, n1, party, patch, picture, referee, trail, winners } from './bandkit'
+import { BIG, COND, R, SKIN, at, awayShirt, crew, filling, isRivalOf, lastName, lit, little, moment, n1, party, patch, picture, referee, trail, winners, speak } from './bandkit'
+import { rugbySays, SCRUM } from './calls'
 import { untilText } from './board'
 import { lift } from './field'
 import type { Call, Man, Spot } from './bandkit'
@@ -82,11 +83,11 @@ function bin(k: RugbyView, secs: number): string {
 const scrum = (home: Team, away: Team): string => {
   const cap = (ink: string): string => `${R(8.6, 5.2, 10.800, 3.200, ink, 'rx="1.400"')}${R(8.2, 7.4, 1.400, 4, ink)}${R(18.4, 7.4, 1.400, 4, ink)}`
   const pack = (t: Team, way: 1 | -1): string => ([[3, 0], [3, 1], [2, 0], [2, 1], [1, 0.5]] as const).map(([row, v], i) => `<g class="step" style="animation-delay:-${(i % 2) * 0.35}s">${little(500 - way * (20 + (3 - row) * 30 + v * 13), 78 + v * 15, { hat: cap(t.color), shirt: t.color, look: way, size: 1.5, isGlad: i === 4, gear: R(19.600, 11.2, 4.600, 1.800, '#d97757') + R(19.600, 13.800, 3.600, 1.600, '#d97757') })}</g>`).join('')
-  return `<g class="heave">${pack(home, 1)}${pack(away, -1)}<g transform="translate(500 91)">${BALL}</g></g>${referee(655, 93, 'arm', -1, 1.4)}`
+  return `<g class="heave">${pack(home, 1)}${pack(away, -1)}<g transform="translate(500 91)">${BALL}</g></g>${referee(655, 93, 'arm', -1, 1.4)}${SCRUM.map((w, i) => `<g class="turn t${i}" style="animation-delay:${i * 1.5}s">${speak(662, 90, 1, w)}</g>`).join('')}`
 }
 
 const WORD: Record<string, string> = { try: 'Try', conversion: 'Conversion', penalty: 'Penalty goal', drop: 'Drop goal', missed: 'Kick missed', yellow: 'Yellow card', red: 'Red card' }
-const MOVES = '.heave{animation:heave 3.400s ease-in-out infinite}@keyframes heave{25%{transform:translateX(9px)}70%{transform:translateX(-11px)}}'
+const MOVES = '.heave{animation:heave 3.400s ease-in-out infinite}@keyframes heave{25%{transform:translateX(9px)}70%{transform:translateX(-11px)}}.turn{opacity:0;animation:turn 6s steps(1) infinite}.t0{opacity:1}@keyframes turn{0%{opacity:1}25%,100%{opacity:0}}'
 
 /** The band for one moment of a rugby match. */
 export function rugbyBand(v: GameView, fan: string, now: number): { svg: string; alt: string } | undefined {
@@ -140,16 +141,18 @@ export function rugbyBand(v: GameView, fan: string, now: number): { svg: string;
     isBig = v.isFresh && isTry
     if (isBig) {
       isRival = isRivalOf(fan, teamOf(side), home, away)
-      big = moment('TRY', teamOf(side), isRival, party(teamOf(side), 80), 46, true)
+      big = moment('TRY', teamOf(side), isRival, party(teamOf(side), 80))
     }
     // it walks along with the clock
-    play += `<g${isBig ? ' class="late"' : ''}>${referee(Math.min(960, x + (isShown ? 30 : 22)), 94, call, 1, isShown ? 1.7 : 1.3)}</g>`
+    const refAt = Math.min(960, x + (isShown ? 30 : 22))
+    const says = isLive ? rugbySays(s!) : { words: 'Full time!' }
+    play += `<g${isBig ? ' class="late"' : ''}>${referee(refAt, 94, call, 1, isShown ? 1.7 : 1.3)}${speak(refAt + (isShown ? 10 : 1), isShown ? 88 : 94, 1, says.words, says.paper, says.ink, isActed && !isBig ? 0.95 : 0)}</g>`
   } else if (isPlayed && v.phase === 'half') play = posts(-1, false) + posts(1, false) + scrum(home, away)
-  else if (won !== null) play = posts(-1, false) + posts(1, false) + winners(teamOf(won), !isRivalOf(fan, teamOf(won), home, away))
+  else if (won !== null) play = posts(-1, false) + posts(1, false) + winners(teamOf(won), !isRivalOf(fan, teamOf(won), home, away), 'Full time!')
   else {
     // both sides in line for the anthems
     const men: Man[] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].flatMap((i): Man[] => { const d = 46 + i * 17; return [{ x: 500 - d, y: 76, id: `hp${i % 3}`, look: 1, isFixed: true }, { x: 500 + d, y: 76, id: `vp${i % 3}`, look: -1, isFixed: true }] })
-    play = posts(-1, false) + posts(1, false) + crew(men, 1.4) + referee(500, 76, 'stand', 1, 1.3) + `<g transform="translate(500 86)">${BALL}</g>`
+    play = posts(-1, false) + posts(1, false) + crew(men, 1.4) + referee(500, 76, 'stand', 1, 1.3) + (v.kickoff - now < 900_000 ? speak(500, 61, 1, 'Anthems, please!') : '') + `<g transform="translate(500 86)">${BALL}</g>`
   }
   const share = won !== null ? (won === 'home' ? 0.94 : 0.06) : Math.max(0.15, Math.min(0.85, 0.5 + lead / 50))
   const word = isLive ? WORD[s!.kind] ?? '' : ''

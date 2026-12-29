@@ -4,7 +4,7 @@
 import { downText, esc, lift } from './field'
 import { quarter, untilText } from './board'
 import { keyLabel, shortPlay } from './feed'
-import { BIG, BLACK, CALM, COND, CSS, FAR, GAME_TALL, GAME_WIDE, NEAR, R, boardEnd, confetti, cut, filling, kit, marching, n1, referee, say, shout, stands } from './bandkit'
+import { BIG, BLACK, CALM, CSS, FAR, GAME_TALL, GAME_WIDE, NEAR, R, besideCry, boardEnd, confetti, cut, filling, kit, cry, marching, n1, referee, say, shout, speak, stands } from './bandkit'
 import type { Call } from './bandkit'
 import type { GameView, Side, Step, Team } from '../types'
 
@@ -89,16 +89,22 @@ function drive(v: GameView, home: Team, away: Team): string {
   }).join('')
 }
 const BALL = '<ellipse rx="7.200" ry="4.500" fill="#a3562a" stroke="#fff" stroke-width="1.300"/><path d="M-3 0h6M-1.500-1.200v2.400M.200-1.200v2.400M1.900-1.200v2.400" stroke="#fff" stroke-width=".800"/>'
-/** What the last play gained, in the air over its hop. */
-function gained(s: Step): string {
-  if (s.scored !== null || s.isTurnover || s.kind === 'pause' || s.kind === 'incomplete' || s.kind === 'kick') return ''
+/** What the referee says to the last play, and on what paper: yellow for a flag, red ink for yards lost. */
+export function saysOf(s: Step): { words: string; paper?: string; ink?: string } {
+  const all = `${s.type} ${s.text}`
+  const key = keyLabel(s)
+  if (s.scored !== null) return { words: key === 'Pick six' ? 'Pick six!' : key === 'Safety' ? 'Safety!' : s.isTouchdown || key === 'Return TD' ? 'Touchdown!' : /field goal|extra point|kick/i.test(s.type) ? 'It’s good!' : 'That counts!' }
+  if (/^blocked/i.test(key)) return { words: 'Blocked!' }
+  if (key === 'Missed FG' || /extra point (missed|no good)/i.test(all)) return { words: 'No good!' }
+  if (key !== '') return { words: `${key}!` }
+  if (s.kind === 'pause') return { words: /two.minute/i.test(all) ? 'Two minutes!' : /timeout/i.test(all) ? 'Timeout!' : /^end/i.test(s.type) && s.period % 2 === 1 && s.period < 4 ? 'Switch sides!' : '' }
+  if (s.kind === 'incomplete') return { words: 'Incomplete!' }
+  if (s.kind === 'kick') return { words: /touchback/i.test(all) ? 'Touchback!' : /fair catch/i.test(all) ? 'Fair catch!' : /punt/i.test(s.type) ? 'Punt!' : /kickoff/i.test(s.type) ? 'Kickoff!' : '' }
   const yards = yardsOf(s)
-  const { x0, x1, high } = hopOf(s)
-  const text = yards > 0 ? `+${yards}` : yards < 0 ? `\u2212${-yards}` : 'no gain'
-  // a short play's number would land on the players: it stands behind them
-  const [mid, here] = [(x0 + x1) / 2, X(s.spot)]
-  const isNear = Math.abs(mid - here) < 56 && s.down > 0
-  return `<text x="${n1(isNear ? here - upOf(s.poss) * 52 : mid)}" y="${isNear ? 57 : n1(Math.max(39, MID - high * 0.8 - 4))}" text-anchor="middle" ${COND} font-size="15" font-weight="800" fill="${yards < 0 ? '#ffb3a6' : s.kind === 'penalty' ? '#ffe07a' : '#ffffff'}" stroke="#06120b" stroke-width="3.400" stroke-linejoin="round" paint-order="stroke">${text}</text>`
+  const count = yards > 0 ? `+${yards}` : yards < 0 ? `\u2212${-yards}` : ''
+  if (s.kind === 'penalty') return { words: `Flag! ${count}`.trim(), paper: '#ffe07a' }
+  if (yards < 0 || s.kind === 'sack') return { words: `${s.kind === 'sack' ? 'Sack! ' : ''}${count}`.trim(), ink: '#c22a1c' }
+  return { words: yards === 0 ? 'No gain' : yards >= 30 ? `${count}! Wow!` : callOf(s) === 'first' ? `${count}, first down!` : count }
 }
 
 // ---- the lit board ----
@@ -154,21 +160,24 @@ export function footballBand(v: GameView, fan: string, now: number): { svg: stri
     if (moves) move = `@keyframes fly{from{transform:translate(${x0}px,${MID}px)}50%{transform:translate(${n1((x0 + x1) / 2)}px,${n1(MID - hop * (isGood ? 0.78 : 0.8))}px)}}`
     const men = isDown ? players(s.spot, s.poss, false) : isTee ? players(s.spot, s.poss, true) : ''
     const refAt = s.scored !== null ? (s.scored === 'home' ? X(94, 88) : X(6, 88)) : Math.max(24, Math.min(976, X(s.spot, 88) - up * 58))
-    play = `${zone}${drive(v, home, away)}${ahead}<g${moves ? ' class="set"' : ''}>${men}</g><g${moves ? ' class="ball"' : ''} transform="translate(${n1(at)} ${high})">${BALL}</g><g${moves ? ' class="set"' : ''}>${gained(s)}</g><g${isBig ? ' class="late"' : ''}>${referee(refAt, 91, callOf(s), s.scored === 'away' ? 1 : s.scored === 'home' ? -1 : up)}</g>`
+    // the referee stands behind the play and speaks to its back; after a score, towards the field
+    const look = s.scored === 'away' ? 1 : s.scored === 'home' ? -1 : up
+    const says = saysOf(s)
+    play = `${zone}${drive(v, home, away)}${ahead}<g${moves ? ' class="set"' : ''}>${men}</g><g${moves ? ' class="ball"' : ''} transform="translate(${n1(at)} ${high})">${BALL}</g><g${isBig ? ' class="late"' : ''}>${referee(refAt, 91, callOf(s), look)}${speak(refAt, 91, s.scored === null ? (-up as 1 | -1) : look, says.words, says.paper, says.ink, moves && !isBig ? 1.6 : 0)}</g>`
     if (isBig) {
       const t = hero ?? home
       const words = s.isTouchdown ? 'TOUCHDOWN' : /field goal/i.test(s.type) ? 'FIELD GOAL' : s.scored !== null ? keyLabel(s).toUpperCase() : /intercept/i.test(s.type) ? 'INTERCEPTED' : 'TURNOVER'
-      const wide = words.length * 16.5 + 40
-      const call = shout(words, t) + referee(500 - wide, 93, s.scored === null ? 'first' : 'good', 1, 1.65) + (s.scored === null ? '' : referee(500 + wide, 93, 'good', -1, 1.65))
-      show = isRival ? shout(words, t, 30) + referee(500 - wide, 93, s.scored === null ? 'stand' : 'good', 1) : call + (s.scored === null ? '' : confetti([t.color, lift(t.color, 0.6), t.alt, '#ffffff', '#ffd23c'], s.isTouchdown ? 90 : 30))
+      const wide = besideCry(words, isRival ? 27 : 40)
+      const call = cry(words, t) + referee(500 - wide, 93, s.scored === null ? 'first' : 'good', 1, 1.65) + (s.scored === null ? '' : referee(500 + wide, 93, 'good', -1, 1.65))
+      show = isRival ? cry(words, t, 27) + referee(500 - wide, 93, s.scored === null ? 'stand' : 'good', 1) : call + (s.scored === null ? '' : confetti([t.color, lift(t.color, 0.6), t.alt, '#ffffff', '#ffd23c'], s.isTouchdown ? 90 : 30))
       // the call stands for ten seconds, then the field is clear again
       show = `<g class="show">${show}</g>`
     }
   } else if (v.phase === 'half') play = marching(home, away)
   else if (isWon) {
     const t = s.home > s.away ? home : away
-    play = shout(`${t.city.toUpperCase()} WINS`, t) + referee(130, 93, 'good', 1, 1.65) + referee(870, 93, 'good', -1, 1.65) + (t.abbr === fan || (home.abbr !== fan && away.abbr !== fan) ? confetti([t.color, lift(t.color, 0.6), t.alt, '#ffffff'], 50) : '')
-  } else if (s === null || v.phase === 'pre') play = `<g transform="translate(${X(35)} ${MID})">${BALL}</g>${referee(X(50, 80), 88, 'stand', 1, 1.4)}`
+    play = shout(`${t.city.toUpperCase()} WINS`, t) + referee(130, 93, 'good', 1, 1.65) + speak(136, 88, 1, 'That’s the game!') + referee(870, 93, 'good', -1, 1.65) + (t.abbr === fan || (home.abbr !== fan && away.abbr !== fan) ? confetti([t.color, lift(t.color, 0.6), t.alt, '#ffffff'], 50) : '')
+  } else if (s === null || v.phase === 'pre') play = `<g transform="translate(${X(35)} ${MID})">${BALL}</g>${referee(X(50, 80), 88, 'stand', 1, 1.4)}${v.kickoff - now < 900_000 ? speak(X(50, 80) + 2, 86, 1, 'Heads or tails?') : ''}`
   const isUp = (isBig && !isRival) || isWon
   return {
     svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${GAME_WIDE} ${GAME_TALL}" width="${GAME_WIDE}" height="${GAME_TALL}">${CSS}${move}${CALM}<defs>${kit('gh', home, true, away)}${kit('ga', away, false, home)}</defs><g${isUp ? ' class="up"' : ''}>${stands(home, away, share, full)}</g>${grass(home, away)}${play}${show}${board(v, home, away, now, isBig)}</svg>`,

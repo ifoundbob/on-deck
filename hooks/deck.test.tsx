@@ -49,11 +49,17 @@ test('a theme puts its scene under the page, and no theme leaves the page alone'
   expect(art.length).toBe(1)
   // The scene must not be absolute: the desktop would paint it over the menu.
   expect((await ui.findAll({ type: 'Box' })).some(one => one.props.position === 'absolute')).toBe(false)
-  await ui.press({ key: 'tabs-themes', link: { href: 'https://deck.local/tab/scene' } })
+  await ui.press({ key: 'go-look' })
   await ui.unmount()
+  expect(state.paneKind).toBe('themes')
+  const looks = await $.ui.mount(PANE)
+  await looks.press({ key: 'page-scene' })
+  await looks.unmount()
   expect(state.paneKind).toBe('scene')
   const bare = await $.ui.mount(PANE)
-  expect((await bare.findAll({ type: 'Markdown' })).length).toBe(3)
+  // nothing but the menu: two groups (one quotation is all that is loaded), and the two pages of this one
+  expect((await bare.findAll({ type: 'Button' })).length).toBe(4)
+  expect((await bare.findAll({ type: 'Markdown' })).length).toBe(0)
   await bare.unmount()
   state.themeNow = ''
   const plain = await $.ui.mount(PANE)
@@ -188,8 +194,11 @@ for (const hasCalendar of [true, false]) {
       state.paneKind = kind
       const ui = await $.ui.mount(PANE)
       const drawn = await ui.findAll({ type: 'Svg' })
-      // the line in the menu and the page's scene; the calendar adds a leaf for each day, or has no scene when there is none
-      expect(drawn.length).toBe(kind !== 'calendar' ? 2 : hasCalendar ? 4 : 1)
+      // the menu: three groups, and the two or three pages of the one this page is in
+      const menu = 3 + (kind === 'calendar' || kind === 'sky' ? 2 : 3)
+      expect((await ui.findAll({ type: 'Button' })).length >= menu).toBe(true)
+      // then the page's scene; the calendar adds a leaf for each day, or has no scene when there is none
+      expect(drawn.length - menu).toBe(kind !== 'calendar' ? 1 : hasCalendar ? 3 : 0)
       await ui.unmount()
     }
 

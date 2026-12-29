@@ -1,6 +1,7 @@
 // The band of a soccer match: the whole pitch from the stand. The two elevens stand up the
 // field as far as they press; shots go from their real place to where they ended. Claude shows the cards and has tea at half-time.
-import { NEAR, R, SKIN, at, awayShirt, capOf, crew, filling, isRivalOf, lastName, lit, little, moment, n1, party, patch, picture, referee, ring, tag, trail, winners } from './bandkit'
+import { NEAR, R, SKIN, at, awayShirt, capOf, crew, filling, isRivalOf, lastName, lit, little, moment, n1, party, patch, picture, referee, ring, trail, winners, speak } from './bandkit'
+import { pitchSays } from './calls'
 import { untilText } from './board'
 import { lift } from './field'
 import { isShot, minuteNow } from './soccer'
@@ -90,7 +91,7 @@ function told(s: PitchStep, t: Team | null): string {
   const who = lastName(s.who)
   if (s.kind === 'goal') return s.isOwn ? who : `${who}${s.isShootout ? '' : s.isPenalty ? ', a penalty' : s.with === '' ? '' : `, from ${lastName(s.with)}`}`
   if (s.kind === 'save') return `${who}${s.isPenalty ? "'s penalty is saved" : "'s shot is saved"}`
-  if (s.kind === 'miss') return s.isPenalty ? `${who} misses the penalty` : `${who} shoots wide`
+  if (s.kind === 'miss') return s.isPenalty ? `${who} misses the penalty` : /too high/i.test(s.text) ? `${who} shoots over` : `${who} shoots wide`
   if (s.kind === 'block') return `${who}'s shot is blocked`
   if (s.kind === 'post') return `${who} hits the woodwork`
   if (s.kind === 'corner') return `Corner, ${t?.abbr ?? ''}`.replace(/, $/, '')
@@ -98,7 +99,7 @@ function told(s: PitchStep, t: Team | null): string {
   if (s.kind === 'card') return who
   if (s.kind === 'foul') return `Foul${who === '' ? '' : ` by ${who}`}`
   if (s.kind === 'sub') return `${who} on${s.with === '' ? '' : `, ${lastName(s.with)} off`}`
-  return /added time/i.test(s.text) ? s.text.replace(/^.*?(\d+) minutes?.*$/i, '$1 minutes added') : /VAR/i.test(`${s.type} ${s.text}`) ? s.text.replace(/^VAR Decision:\s*/i, '').replace(/\.$/, '') : ''
+  return /added time/i.test(s.text) ? s.text.replace(/^.*?(\d+) minutes?.*$/i, '$1 minutes added').replace(/^1 minutes/, '1 minute') : /VAR/i.test(`${s.type} ${s.text}`) ? s.text.replace(/^VAR Decision:\s*/i, '').replace(/\.$/, '') : ''
 }
 const labelOf = (s: PitchStep): string => {
   if (s.kind === 'goal') return s.isOwn ? 'Own goal' : 'Goal'
@@ -171,13 +172,10 @@ export function pitchBand(v: GameView, fan: string, now: number): { svg: string;
       shot = `<path${isActed ? ' class="draw" pathLength="1"' : ''} d="${path}" fill="none" stroke="#06120b" stroke-width="5" stroke-opacity=".35" stroke-linecap="round"/><path${isActed ? ' class="draw" pathLength="1"' : s.kind === 'goal' ? '' : ' stroke-dasharray="6 4"'} d="${path}" fill="none" stroke="${ink}" stroke-width="2.800" stroke-linecap="round"/>`
       if (isActed) css = `@keyframes fly{from{transform:translate(${x}px,${y - 2}px)}50%{transform:translate(${mid}px,${n1((y - 2 + target[1]) / 4 + high / 2)}px)}}`
       end = target
-      const word = s.kind === 'save' ? 'Saved' : s.kind === 'miss' ? 'Wide' : s.kind === 'block' ? 'Blocked' : s.kind === 'post' ? 'Woodwork' : ''
-      after = `<g${isActed ? ' class="set"' : ''}>${tag(s.kind === 'block' ? target[0] : gx - up * 30, 39.5, word)}</g>`
-    } else if (s.kind === 'corner') after = tag(x - up * 30, 39.5, 'Corner')
-    else if (s.kind === 'offside' && s.at !== null) after = tag(x, 39.5, 'Offside') + trail([[spot[0], 0], [spot[0], 1]], 'stroke="#ffd23c" stroke-width="1.800" stroke-dasharray="5 4"')
-    else if (s.kind === 'foul' && s.at !== null) after = tag(x, 39.5, 'Free kick')
-    const call: Call = s.kind === 'card' ? (s.isRed ? 'red' : 'yellow') : s.kind === 'sub' ? 'board' : s.kind === 'offside' ? 'flag' : s.kind === 'foul' ? 'arm' : s.kind === 'goal' ? 'good' : s.kind === 'corner' ? 'first' : s.kind === 'note' && labelOf(s) === 'Goal ruled out' ? 'nope' : 'stand'
-    const isShown = s.kind === 'card' || s.kind === 'sub'
+    } else if (s.kind === 'offside' && s.at !== null) after = trail([[spot[0], 0], [spot[0], 1]], 'stroke="#ffd23c" stroke-width="1.800" stroke-dasharray="5 4"')
+    const says = k.whistle ? { words: k.whistle } : pitchSays(s)
+    const call: Call = k.whistle ? 'stand' : s.kind === 'card' ? (s.isRed ? 'red' : 'yellow') : s.kind === 'sub' ? 'board' : s.kind === 'offside' ? 'flag' : s.kind === 'foul' ? 'arm' : s.kind === 'goal' ? 'good' : s.kind === 'corner' ? 'first' : s.kind === 'note' && labelOf(s) === 'Goal ruled out' ? 'nope' : 'stand'
+    const isShown = !k.whistle && (s.kind === 'card' || s.kind === 'sub')
     const refAt = isShown ? 500 : at(Math.max(-0.8, Math.min(0.8, spot[0] - up * 0.2)), 0.9)[0]
     play = `${marks(k, inks, isTry && s.at !== null ? 1 : 0)}${goal(-1)}${goal(1)}${crew(men, 1)}${shot}<g${isActed ? ' class="ball"' : ''} transform="translate(${n1(end[0])} ${n1(end[1])})">${BALL}</g>${after}`
     isBig = v.isFresh && s.kind === 'goal' && s.side !== null && !s.isShootout
@@ -186,12 +184,12 @@ export function pitchBand(v: GameView, fan: string, now: number): { svg: string;
       isRival = isRivalOf(fan, t, home, away)
       big = moment('GOAL', t, isRival, party(t, 80))
     }
-    play += `<g${isBig ? ' class="late"' : ''}>${referee(refAt, 94, call, isShown ? 1 : up, isShown ? 1.9 : 1.2)}</g>`
+    play += `<g${isBig ? ' class="late"' : ''}>${referee(refAt, 94, call, isShown ? 1 : up, isShown ? 1.9 : 1.2)}${isShown ? speak(refAt + 14, 86, 1, says.words, says.paper, says.ink) : speak(refAt, 94, up === 1 ? -1 : 1, says.words, says.paper, says.ink, isActed && !isBig ? 0.95 : 0)}</g>`
   } else if (v.phase === 'half') play += tea(home, away)
-  else if (won !== null) play += winners(teamOf(won), !isRivalOf(fan, teamOf(won), home, away))
+  else if (won !== null) play += winners(teamOf(won), !isRivalOf(fan, teamOf(won), home, away), 'Full time!')
   else {
     const [x, y] = at(0, 0.5)
-    play += crew(elevens([0, 0.5], 0, null, { home: 0, away: 0 }, 'kickoff'), 1) + `<g transform="translate(${x} ${y})">${BALL}</g>${referee(x - 34, 94, 'stand', 1, 1.2)}`
+    play += crew(elevens([0, 0.5], 0, null, { home: 0, away: 0 }, 'kickoff'), 1) + `<g transform="translate(${x} ${y})">${BALL}</g>${referee(x - 34, 94, 'stand', 1, 1.2)}${speak(x - 34, 94, -1, v.phase === 'final' ? 'Full time!' : v.kickoff - now < 900_000 ? 'Captains, please!' : '')}`
   }
   const isIn = k !== null && s !== null && v.phase !== 'pre'
   const shots = k === null ? 0 : k.home.shots + k.away.shots

@@ -37,6 +37,8 @@ import {
 } from './colors'
 import { PATISSERIE_PROBLEMS } from './colors'
 import { kitOf } from './kits'
+import { houseMenu } from './menu'
+import type { MenuGroup, MenuPage } from './menu'
 import { isGrave } from './scenes'
 import { TONES, drawCalendar, drawDay, drawGallery, drawQuote, drawSky, drawWord, themeFrame, weatherLine } from './stage'
 import type { StageKind } from './stage'
@@ -2234,11 +2236,29 @@ const drawPage = async ($: any, e: any, isThemed: boolean): Promise<any> => {
     </Box>
   )
   const isPlayer = isThemed && skinOf.id === 'deckamp' && 'Client' in ui
+  // Three big buttons, and under them the pages of the one you are in. The terminal draws no pictures: it keeps the links.
+  const kit = isThemed ? kitOf(skinOf.id, skinOf.key) : undefined
+  const inboxNeed = hasInbox ? (await read($, inboxItems)).filter(i => i.label === 'needs-reply' || i.label === 'needs-action').length : 0
+  const page = (k: string, name: string, art: string, count = 0): MenuPage => ({ k, name, art, count, isOff: false })
+  const days = (rows: readonly (readonly [DeckSlot['kind'], string, string])[]): MenuPage[] => rows.filter(([k]) => list.some(one => one.kind === k)).map(([k, name, art]) => page(k, name, art))
+  const group = (id: string, name: string, tint: string, dress: MenuGroup['dress'], mood: MenuGroup['mood'], pages: MenuPage[]): MenuGroup[] =>
+    pages.length === 0 ? [] : [{ id, name, tint, dress, mood, to: (pages.find(p => special === '' && p.k === s.kind) ?? pages[0])?.k ?? '', pages }]
+  const groups: MenuGroup[] = [
+    ...group('today', 'Today', '#5a9fe8', 'today', inboxNeed > 0 ? 'asks' : 'busy', [...days([['calendar', 'Calendar', 'calendar'], ['sky', 'Sky', 'moon']]), ...(hasInbox ? [page('inbox', 'Inbox', 'mail', inboxNeed)] : [])]),
+    ...group('read', 'Read', '#8f86ea', 'writer', 'busy', days([['onthisday', 'This Day', 'scroll'], ['word', 'Word', 'book'], ['inspiration', 'Quote', 'quote']])),
+    ...group('look', 'Look', '#f09ac8', 'painter', 'busy', [
+      page('themes', 'Themes', 'palette'), ...(isThemed ? [page('scene', 'Scene', 'night')] : []), ...(isStadium ? [page('stadium', 'Stadium', 'football')] : []), ...(isReef ? [page('tank', 'Tank', 'fish')] : []),
+    ]),
+  ]
+  const pressMenu = (k: string): void => {
+    if (k === 'inbox') void $.command.run({ command: 'inbox', args: '' })
+    else void update($, paneKind, () => k)
+  }
+  const ownMenu = Svg === undefined || e.surface === 'terminal' || !('Button' in ui) ? plainTabs : houseMenu(ui, groups, special === '' ? s.kind : special, isThemed && skinOf.skin?.isLight === true, pressMenu, kit)
   // The player's menu stands alone: no Plain menu link, to give its line back.
-  const tabs = !isPlayer ? plainTabs : playerMenu(ui, list, special === '' ? s.kind : special, want !== '', words => void searchMusic($, words))
+  const tabs = !isPlayer ? ownMenu : playerMenu(ui, list, special === '' ? s.kind : special, want !== '', words => void searchMusic($, words))
   // The staged pages: a scene with little Claude and a friend on top, cards below. DECKAMP keeps its drawn pages.
   const isStaged = Svg !== undefined && !(isThemed && skinOf.id === 'deckamp')
-  const kit = isThemed ? kitOf(skinOf.id, skinOf.key) : undefined
   const stageLook = { isThemed, isLight: isThemed && skinOf.skin?.isLight === true, kit }
   const onStage = (kind: StageKind, kids: any[]): any => (
     <Box flexDirection="column" padding={2} rowGap={1.25} backgroundColor={paneTint(TONES[kind].ground, isThemed)} minHeight="100%">

@@ -2,6 +2,7 @@
 // Places are metres from the centre spot, x -52.5 to 52.5, y -34 to 34. The feed gives each from the acting side's own end;
 // here they are turned so the home side always attacks to the right.
 import { gameHead, num, str, kits } from './feed'
+import { pitchWhistle } from './calls'
 import type { GameHead } from './feed'
 import type { GameView, KeyPlay, PitchKind, PitchStep, PitchTeam, Side, Sport } from '../types'
 
@@ -171,6 +172,7 @@ export function pitchViewAt(g: PitchGame, at: number, isFresh: boolean, isReplay
     phase: last.kind === 'end' || (g.state === 'post' && isEnd) ? 'final' : last.kind === 'half' ? 'half' : 'live',
     isFresh: isFresh && lastAt === at,
     pitch: {
+      whistle: past.slice(lastAt + 1).reduce<string | null>((w, s) => pitchWhistle(s.type, s.text) ?? w, null),
       last, home: tally('home'), away: tally('away'), score: { home: last.home, away: last.away }, period: last.period,
       shootout: last.isShootout || last.soHome + last.soAway > 0 ? { home: last.soHome, away: last.soAway } : null,
       goals: stood.map(s => ({ side: s.side!, who: s.who, minute: s.minute, isPenalty: s.isPenalty, isOwn: s.isOwn, home: s.home, away: s.away })),

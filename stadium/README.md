@@ -1,6 +1,6 @@
 # Stadium (part of On Deck)
 
-A football field, basketball court, ice rink, soccer pitch or rugby field behind the chat that follows a real game while it is played. The game itself plays in a band above the message box, and a scoreboard can sit beside the chat. It works with or without [the Deck](../README.md).
+A football field, basketball court, ice rink, soccer pitch or rugby field behind the chat that follows a real game while it is played. The game itself plays in a band above the message box, where a little referee calls each play in a word bubble, and a scoreboard can sit beside the chat. It works with or without [the Deck](../README.md).
 
 ![A football field with the last plays drawn on it](../screenshots/stadium.jpg)
 
@@ -36,6 +36,7 @@ Where the Deck is installed, Stadium has its picture on the Deck's Themes page, 
 ## Good to know
 
 - Scores and plays come from ESPN's public feed. It is unofficial, and it can change or stop without notice. It is asked only while Stadium is on or its scoreboard is open, and the only thing sent is which game or team you follow.
+- The referee's calls come from the feed: a play it does not explain gets no call.
 - The feed does not say everything. Where it doesn't say where a play went, the picture places it by the words of the play; the players in the band are drawn for show and are not tracked positions.
 - Where two football teams wear nearly the same colour, the visitors in the band are in white, with their second colour on the helmet.
 - Teams are shown by city, name and colours, without logos. Stadium is not connected with ESPN, any league or any team.

@@ -1,7 +1,11 @@
 // What some of the themes are made of: their places, signs, lettering, colours and costumes. sets.ts stages the pages with
 // them, so that the Deck is in the theme's own style. A theme that is not here keeps the plain scenes.
 
+import type { Mood } from './claudes'
 import { C, HATS, P, R, SANS, SERIF, T, dice, fade, n, span, stars, steps } from './scenes'
+import { onIce, sideline } from './sideline'
+import type { Play } from './sideline'
+import { RAINING, RUNNING, STARRY, fallingCode, googieAct, play, rainAct, runningBulbs, vegasAct } from './acts'
 
 export type Role = 'guide' | 'pilot' | 'painter' | 'singer' | 'chef' | 'gazer' | 'sun' | 'fan' | 'curator' | 'lead'
 type Anchor = 'start' | 'middle' | 'end'
@@ -9,6 +13,7 @@ type Letters = (x: number, y: number, size: number, text: string, anchor?: Ancho
 export type Kit = {
   key: string
   tone: { card: string; edge: string; head: string; ink: string; dim: string; line: string }
+  menu: { tile: string; edge: string; now: string; nowEdge: string; text: string; nowText: string; pageNow: string; rx: number; font: string; ground: (w: number, isNow: boolean) => string; over?: (w: number, h: number, isNow: boolean) => string; hero?: (id: string, isNow: boolean, mood: Mood) => string; heroText?: string }
   bubble: { fill: string; ink: string; edge: string }
   /** What little Claude wears for each part, and their friend for every one of them. */
   wears: Partial<Record<Role, string>> & { lead: string }
@@ -42,6 +47,9 @@ export type Kit = {
 const row = (from: number, to: number, by: number, draw: (x: number, i: number) => string): string => steps(from, to, by).map(draw).join('')
 const L = (d: string, color: string, w = 2, o = ''): string => `<path d="${d}" fill="none" stroke="${color}" stroke-width="${w}"${o === '' ? '' : ` ${o}`}/>`
 
+/** A big menu button when you are somewhere else, as menu.tsx draws it for a kit without buttons of its own. */
+const awayTile = (m: Kit['menu']): string => R(1, 1, 106, 80, m.tile, `fill-opacity=".95" stroke="${m.edge}" stroke-opacity=".65" stroke-width="1.4" rx="${m.rx}"`) + m.ground(108, false) + (m.over?.(108, 82, false) ?? '')
+
 // ---- costumes, on the figures' own 28-unit grid (the head's top is at 8, the eyes at 11 to 13.6, the collar at 14.6)
 const helm = (c: string, stripe: string, m = '#e7ecef'): string =>
   R(9.4, 3.2, 9.2, 1.4, c) + R(7.6, 4.4, 12.8, 5.2, c) + R(6.8, 6.4, 1.9, 6.8, c) + R(19.3, 6.4, 1.9, 6.8, c) + R(13, 3.2, 2, 6.4, stripe) + R(7.2, 9.6, 1.1, 1.4, m) + R(19.7, 9.6, 1.1, 1.4, m) +
@@ -56,15 +64,15 @@ const hockey = (c: string, d: string): string => R(9, 4, 10, 1.4, c) + R(7.8, 5,
 const scrum = (c: string, d: string): string => R(8.8, 5.6, 10.4, 3.2, c) + R(7.2, 7.4, 1.7, 5.2, c) + R(19.1, 7.4, 1.7, 5.2, c) + R(10.6, 5.6, 0.8, 3.2, d) + R(13.6, 5.6, 0.8, 3.2, d) + R(16.6, 5.6, 0.8, 3.2, d)
 
 // ---- Stadium Deck: the ground it is on (football, hoops, rink, pitch, rugby) sets the floor, the lines and the headgear
-type Field = { wall: string; mortar: string; seat: readonly [string, string]; floor: string; stripe: string; line: string; card: string; edge: string; night: string; wear: string; pal: string; ball: string; marks: (h: number, floor: number) => string }
+type Field = { wall: string; mortar: string; seat: readonly [string, string]; floor: string; stripe: string; line: string; card: string; edge: string; night: string; wear: string; pal: string; ball: string; play: Play; glow: string; marks: (h: number, floor: number) => string }
 const converge = (h: number, floor: number, color: string, xs: readonly number[]): string => xs.map(x => P(`M${x} ${floor + 2}l${n((x - 170) * 0.16)} ${h - floor - 2}h2.4l${n(-(x - 170) * 0.16)} -${h - floor - 2}z`, color, 'opacity=".5"')).join('')
 const YARDS = [42, 127, 212, 297] as const
 const FIELDS: Record<string, Field> = {
-  stadium: { wall: '#1f4a35', mortar: '#153626', seat: ['#1d5c39', '#26784a'], floor: '#1c6b38', stripe: '#1f7740', line: '#eef5ee', card: '#123322', edge: '#eef5ee', night: '#17402a', wear: helm('#ff8a1f', '#fff'), pal: helm('#2f7fd0', '#ffffff'), ball: '<ellipse rx="3.4" ry="2.1" fill="#8a4a24"/><path d="M-1.6 0h3.2M-.8-.7v1.4M.8-.7v1.4" stroke="#fff" stroke-width=".5"/>', marks: (h, floor) => converge(h, floor, '#eef5ee', YARDS) },
-  'stadium-hoops': { wall: '#5a3819', mortar: '#472a11', seat: ['#7a4a1f', '#95602c'], floor: '#b9763a', stripe: '#c07f42', line: '#fff3dd', card: '#33200f', edge: '#fff3dd', night: '#4a2c14', wear: headband('#ff8a1f', '#ff8a1f'), pal: headband('#2f7fd0', '#2f7fd0'), ball: `${C(0, 0, 2.9, '#e8772e')}<path d="M-2.9 0h5.8M0-2.9v5.8" stroke="#5a2a0c" stroke-width=".5"/>`, marks: (h, floor) => L(`M120 ${h}a50 ${h - floor - 8} 0 0 1 100 0`, '#fff3dd', 2.4, 'opacity=".7"') },
-  'stadium-rink': { wall: '#1f4a60', mortar: '#163a4d', seat: ['#1d5f86', '#2a79a6'], floor: '#dcecf5', stripe: '#e6f2f9', line: '#d8343f', card: '#12303f', edge: '#e6f4fb', night: '#1d4356', wear: hockey('#ff8a1f', '#fff'), pal: hockey('#d99a2b', '#2f3540'), ball: R(-3, -1, 6, 2.2, '#15181c', 'rx="1"'), marks: (h, floor) => R(84, floor, 5, h - floor, '#2f6fc4', 'opacity=".6"') + R(251, floor, 5, h - floor, '#2f6fc4', 'opacity=".6"') + `<ellipse cx="170" cy="${n((h + floor) / 2 + 2)}" rx="44" ry="${n((h - floor) / 3)}" fill="none" stroke="#d8343f" stroke-width="2" opacity=".6"/>` },
-  'stadium-pitch': { wall: '#1f5a38', mortar: '#164429', seat: ['#1d5c39', '#26784a'], floor: '#2a8a48', stripe: '#319a52', line: '#f2fbf4', card: '#14452a', edge: '#f2fbf4', night: '#1a4a30', wear: scarf('#e9f45c', '#14452a'), pal: `${HATS.pal}${scarf('#e2574c', '#fff4dc')}`, ball: `${C(0, 0, 2.7, '#fff')}${C(0, 0, 1, '#15181c')}${R(-2.6, -0.5, 1, 1, '#15181c')}${R(1.6, -0.5, 1, 1, '#15181c')}`, marks: (h, floor) => L(`M124 ${h}a46 ${h - floor - 6} 0 0 1 92 0`, '#f2fbf4', 2, 'opacity=".7"') },
-  'stadium-rugby': { wall: '#35552c', mortar: '#284320', seat: ['#3f6b2f', '#52893b'], floor: '#4a7d34', stripe: '#52893b', line: '#f3f7ec', card: '#24401f', edge: '#f3f7ec', night: '#2e4a26', wear: scrum('#ffb81c', '#7a4a00'), pal: scrum('#2f7fd0', '#ffffff'), ball: '<ellipse rx="3.6" ry="2.4" fill="#f1ead8"/><path d="M-3.4 0h6.8" stroke="#0c5c3f" stroke-width=".7"/>', marks: (h, floor) => converge(h, floor, '#f3f7ec', YARDS) },
+  stadium: { wall: '#1f4a35', mortar: '#153626', seat: ['#1d5c39', '#26784a'], floor: '#1c6b38', stripe: '#1f7740', line: '#eef5ee', card: '#123322', edge: '#eef5ee', night: '#17402a', wear: helm('#ff8a1f', '#fff'), pal: helm('#2f7fd0', '#ffffff'), ball: '<ellipse rx="3.4" ry="2.1" fill="#8a4a24"/><path d="M-1.6 0h3.2M-.8-.7v1.4M.8-.7v1.4" stroke="#fff" stroke-width=".5"/>', play: 'toss', glow: '#2c7a50', marks: (h, floor) => converge(h, floor, '#eef5ee', YARDS) },
+  'stadium-hoops': { wall: '#5a3819', mortar: '#472a11', seat: ['#7a4a1f', '#95602c'], floor: '#b9763a', stripe: '#c07f42', line: '#fff3dd', card: '#33200f', edge: '#fff3dd', night: '#4a2c14', wear: headband('#ff8a1f', '#ff8a1f'), pal: headband('#2f7fd0', '#2f7fd0'), ball: `${C(0, 0, 2.9, '#e8772e')}<path d="M-2.9 0h5.8M0-2.9v5.8" stroke="#5a2a0c" stroke-width=".5"/>`, play: 'dribble', glow: '#2f5f78', marks: (h, floor) => L(`M120 ${h}a50 ${h - floor - 8} 0 0 1 100 0`, '#fff3dd', 2.4, 'opacity=".7"') },
+  'stadium-rink': { wall: '#1f4a60', mortar: '#163a4d', seat: ['#1d5f86', '#2a79a6'], floor: '#dcecf5', stripe: '#e6f2f9', line: '#d8343f', card: '#12303f', edge: '#e6f4fb', night: '#1d4356', wear: hockey('#ff8a1f', '#fff'), pal: hockey('#d99a2b', '#2f3540'), ball: R(-3, -1, 6, 2.2, '#15181c', 'rx="1"'), play: 'puck', glow: '#2f7391', marks: (h, floor) => R(84, floor, 5, h - floor, '#2f6fc4', 'opacity=".6"') + R(251, floor, 5, h - floor, '#2f6fc4', 'opacity=".6"') + `<ellipse cx="170" cy="${n((h + floor) / 2 + 2)}" rx="44" ry="${n((h - floor) / 3)}" fill="none" stroke="#d8343f" stroke-width="2" opacity=".6"/>` },
+  'stadium-pitch': { wall: '#1f5a38', mortar: '#164429', seat: ['#1d5c39', '#26784a'], floor: '#2a8a48', stripe: '#319a52', line: '#f2fbf4', card: '#14452a', edge: '#f2fbf4', night: '#1a4a30', wear: scarf('#e9f45c', '#14452a'), pal: `${HATS.pal}${scarf('#e2574c', '#fff4dc')}`, ball: `${C(0, 0, 2.7, '#fff')}${C(0, 0, 1, '#15181c')}${R(-2.6, -0.5, 1, 1, '#15181c')}${R(1.6, -0.5, 1, 1, '#15181c')}`, play: 'juggle', glow: '#2c7f55', marks: (h, floor) => L(`M124 ${h}a46 ${h - floor - 6} 0 0 1 92 0`, '#f2fbf4', 2, 'opacity=".7"') },
+  'stadium-rugby': { wall: '#35552c', mortar: '#284320', seat: ['#3f6b2f', '#52893b'], floor: '#4a7d34', stripe: '#52893b', line: '#f3f7ec', card: '#24401f', edge: '#f3f7ec', night: '#2e4a26', wear: scrum('#ffb81c', '#7a4a00'), pal: scrum('#2f7fd0', '#ffffff'), ball: '<ellipse rx="3.6" ry="2.4" fill="#f1ead8"/><path d="M-3.4 0h6.8" stroke="#0c5c3f" stroke-width=".7"/>', play: 'toss', glow: '#2c7a50', marks: (h, floor) => converge(h, floor, '#f3f7ec', YARDS) },
 }
 const HEAVY = "'Avenir Next Condensed', 'Helvetica Neue', Impact, sans-serif"
 const stadium = (key: string): Kit => {
@@ -82,6 +90,11 @@ const stadium = (key: string): Kit => {
   return {
     key,
     tone: { card: `${f.card}e6`, edge: `${f.edge}99`, head: GOLD, ink: '#f4f8f5', dim: '#bccbc2', line: ORANGE },
+    menu: {
+      tile: f.card, edge: f.edge, now: ORANGE, nowEdge: f.edge, text: '#f4f8f5', nowText: '#231002', pageNow: ORANGE, rx: 6, font: SANS,
+      ground: () => '',
+      hero: (id, isNow, mood) => sideline({ tile: f.card, edge: f.edge, floor: f.floor, stripe: f.stripe, glow: f.glow, player: f.wear, ball: f.ball, play: f.play, coach: COACH, scarf: scarf('#d99a2b', '#2f3540'), finger: finger(GOLD) }, id, isNow, mood),
+    },
     bubble: { fill: '#fff8ea', ink: '#33241c', edge: '' },
     wears: { lead: COACH, pilot: REFEREE, painter: f.wear, guide: f.wear, singer: f.wear, chef: chefIn(ORANGE), gazer: COACH, sun: HATS.shades, fan: finger(GOLD) + scarf('#d99a2b', '#2f3540'), curator: COACH },
     pal: f.pal,
@@ -145,6 +158,18 @@ const vegas = (): Kit => {
   return {
     key: 'vegas',
     tone: { card: '#1c0a18e6', edge: '#ff4a68aa', head: GOLD, ink: '#fff1ec', dim: '#d9b7c2', line: RED },
+    menu: {
+      tile: '#1c0a18', edge: RED, now: '#5a0c22', nowEdge: GOLD, text: '#ffe1de', nowText: '#fff3c4', pageNow: GOLD, rx: 14, font: NEON_FONT,
+      ground: (w, isNow) => R(12, 57.6, w - 24, 1.4, isNow ? GOLD : RED, 'opacity=".55"'),
+      over: (w, h, isNow) => (isNow ? bulbs(5, 5, w - 10, h - 10, ['#ffe27a', '#fff6d2']) : L(`M14 4.500h${w - 28}a9.500 9.500 0 0 1 9.500 9.500`, '#ffb0bc', 0.8, 'opacity=".7"')),
+      heroText: '#fff3c4',
+      hero(id, isNow, mood) {
+        const isAsking = id === 'today' && mood === 'asks'
+        const back = `${R(0, 0, 108, 64, 'url(#n)')}<g transform="translate(-37 -25) scale(.4)">${stars(16, 336, 130, 6)}${strip(190)}</g>${R(0, 51, 108, 14, '#1c1230')}${R(0, 51, 108, 1, PINK)}${runningBulbs()}`
+
+        return play({ away: awayTile(this), back, defs: fade('n', [[0, '#120828'], [0.62, '#3c1650'], [1, '#7a2a5c']]), plate: R(0, 61.5, 108, 21, '#b3122f') + R(0, 61.5, 108, 1.4, GOLD), line: GOLD, rx: 14, moves: RUNNING }, vegasAct(id, isAsking, DEALER, SHOWGIRL, helm('#d99a2b', '#2f3540')), isNow, mood, isAsking)
+      },
+    },
     bubble: { fill: '#fff8ea', ink: '#3a1420', edge: '' },
     wears: { lead: DEALER, pilot: TOPHAT, painter: SHOWGIRL, guide: HATS.shades + TOPHAT, singer: ELVIS, chef: chefIn(RED), gazer: ELVIS, sun: HATS.shades, fan: helm('#d99a2b', '#2f3540'), curator: SHOWGIRL },
     pal: COWBOY,
@@ -193,6 +218,18 @@ const googie = (): Kit => {
   return {
     key: 'googie',
     tone: { card: '#120e2ce6', edge: '#35dcea99', head: '#ff8ac0', ink: '#f2fbff', dim: '#b3bfe0', line: CYAN },
+    menu: {
+      tile: '#0d0b22', edge: CYAN, now: '#4a1040', nowEdge: PINK, text: '#dffaff', nowText: '#fff', pageNow: PINK, rx: 16, font: NEON_FONT,
+      ground: (w, isNow) => L(`M10 58.500q${w / 2 - 10}-6 ${w - 20} 0`, isNow ? PINK : CYAN, 1.400, 'opacity=".6"'),
+      over: (w, _h, isNow) => (isNow ? burst(w - 13, 13, 8, GOLD, '#fff') : L(`M16 4.500h${w - 32}a11 11 0 0 1 11 11`, '#c9fbff', 0.800, 'opacity=".7"')),
+      heroText: '#2b0620',
+      hero(id, isNow, mood) {
+        const isAsking = id === 'today' && mood === 'asks'
+        const back = `<g transform="translate(-10 -14.500) scale(.348)">${R(0, 0, 340, 230, 'url(#n)')}${stars(18, 336, 100, 4)}${burst(40, 74, 16, CYAN, '#fff', 'class="glow"')}${burst(150, 56, 11, GOLD, '#fff')}${shop(190)}${palm(24, 190, 1.2)}${palm(78, 190, 0.8)}${ground(250, 190)}</g>`
+
+        return play({ away: awayTile(this), back, defs: fade('n', [[0, '#0c0a2c'], [0.6, '#2c1758'], [1, '#6a2a78']]), plate: P('M0 63.500L108 59.500V82H0z', PINK) + L('M0 63.500L108 59.500', '#ffd447', 1.500), line: PINK, rx: 16, moves: STARRY }, googieAct(id, isAsking, CARHOP, CATEYE, LOUNGE), isNow, mood, isAsking)
+      },
+    },
     bubble: { fill: '#fff8ea', ink: '#2a1240', edge: '' },
     wears: { lead: CARHOP, pilot: SPACE_HELMET, painter: CATEYE, guide: SPACE_HELMET, singer: LOUNGE, chef: CARHOP, gazer: SPACE_HELMET, sun: CATEYE, fan: LOUNGE, curator: CATEYE },
     pal: PORKPIE,
@@ -229,11 +266,20 @@ const frozen = (): Kit => {
   const ground = (h: number, floor: number): string => R(0, floor, 340, h - floor, '#9cc6de') + P(`M0 ${floor}h340v5q-40 8-90 3t-120 2-130-2z`, SNOW) + L(`M20 ${floor + 14}l38 6 22-4 30 9M190 ${floor + 12}l26 9 44-3 34 8M260 ${floor + 18}l-10 12M58 ${floor + 20}l-8 12`, '#e8f6ff', 1.400)
   const cabin = (x: number, base: number, k: number): string => `<g transform="translate(${x} ${base}) scale(${k})">${C(14, -10, 34, FIRE, 'opacity=".16" class="glow"')}${R(-20, -22, 40, 22, '#5a3822')}${[-17, -12, -7, -2].map(y => R(-20, y, 40, 1, '#3f2616')).join('')}${R(10, -42, 6, 14, '#6d4a34')}${P('M-26-20L0-40l26 20z', '#3f2616')}${P('M-27-20L0-42l27 22-5 1L0-35l-22 16z', SNOW)}${R(-13, -16, 9, 8, FIRE)}${R(4, -16, 9, 8, FIRE)}${R(-9, -16, 1, 8, '#5a3822')}${R(8, -16, 1, 8, '#5a3822')}</g>`
   const hills = (floor: number): string => P(`M0 ${floor - 26}q50-26 104-8t96-10 140 4v40H0z`, '#2f5876') + P(`M0 ${floor - 10}q70-18 150-4t190-6v20H0z`, '#5f8dab')
+  // the three big menu buttons: snow on the sill of the two you are not on, the lake at a third of its size behind the one you are
+  const w = 108
+  const buttonAway = R(1, 1, w - 2, 80, '#16324a', 'fill-opacity=".95" stroke="#cfe6f6" stroke-opacity=".65" stroke-width="1.4" rx="9"') + R(8, 56.6, w - 16, 3, SNOW, 'rx="1.500" opacity=".85"') + P(`M3 8Q3 1.500 12 1.500H${w - 12}Q${w - 3} 1.500 ${w - 3} 8Q${n(w * 0.86)} 11 ${n(w * 0.72)} 7T${n(w * 0.44)} 8T${n(w * 0.18)} 7T3 8z`, SNOW) + [0.16, 0.6, 0.84].map(at => P(`M${n(w * at)} 7h4l-2 8z`, '#dff1fb')).join('')
+  const buttonSky = `<g transform="scale(.318)">${R(0, 0, 340, 210, 'url(#n)')}${stars(16, 336, 90, 5)}${lights(34)}${hills(166)}${pine(30, 164, 1.5)}${pine(312, 164, 1.6)}${pine(276, 160, 1, '#1b3f4a')}</g>`
   const flakes = (h: number, seed: number): string => { const roll = dice(seed); return span(20).map(() => C(roll(4, 336), roll(20, h - 20), 1.5, '#fff', `opacity=".8" class="fall" style="animation-delay:-${roll(0, 2.4).toFixed(1)}s"`)).join('') }
 
   return {
     key: 'frozen',
     tone: { card: '#12283ae6', edge: '#cfe6f6aa', head: '#ffc98a', ink: '#f2f8fd', dim: '#b2c8d8', line: ICE },
+    menu: {
+      tile: '#16324a', edge: '#cfe6f6', now: FIRE, nowEdge: '#ffe0b4', text: '#eef6fc', nowText: '#3a1c06', pageNow: FIRE, rx: 9, font: SANS,
+      ground: () => '',
+      hero: (id, isNow, mood) => onIce({ plain: buttonAway, back: buttonSky, defs: fade('n', [[0, '#071425'], [0.65, '#17395a'], [1, '#4d7fa3']]), lead: TOQUE, skater: TOQUE, fan: HATS.cap + scarf('#d99a2b', '#2f3540') }, id, isNow, mood),
+    },
     bubble: { fill: '#f8fcff', ink: '#17324a', edge: '' },
     wears: { lead: TOQUE, pilot: HATS.pilot, painter: TOQUE, guide: TRAPPER, singer: EARMUFFS, chef: chefIn('#4fa8d8'), gazer: TRAPPER, sun: HATS.shades + scarf('#d8343f', '#fff'), fan: HATS.cap + scarf('#d99a2b', '#2f3540'), curator: EARMUFFS },
     pal: HATS.pal + scarf('#2f7fd0', '#ffffff'),
@@ -296,6 +342,20 @@ const codeRain = (key: string): Kit => {
   return {
     key,
     tone: { card: '#020805e0', edge: `${INK}80`, head: INK, ink: '#e4f7ea', dim: '#93b5a0', line: INK },
+    menu: {
+      tile: '#020805', edge: INK, now: DEEP, nowEdge: INK, text: PALE, nowText: '#fff', pageNow: INK, rx: 2, font: MONO,
+      ground: w => R(8, 57.6, w - 16, 1, INK, 'opacity=".5"'),
+      over: (w, h, isNow) => [[5, 5, 1, 1], [w - 5, 5, -1, 1], [5, h - 5, 1, -1], [w - 5, h - 5, -1, -1]].map(([x = 0, y = 0, a = 1, b = 1]) => L(`M${x + 7 * a} ${y}H${x}V${y + 7 * b}`, INK, isNow ? 1.600 : 0.900, `opacity="${isNow ? 1 : 0.6}"`)).join(''),
+      heroText: '#000d05',
+      hero(id, isNow, mood) {
+        const isAsking = id === 'today' && mood === 'asks'
+        const back = `${R(0, 0, 108, 82, '#010503')}${fallingCode(INK, PALE)}${R(0, 56, 108, 8, '#020805')}${R(0, 56, 108, 1, INK, 'opacity=".7"')}${[20, 37, 54, 71, 88].map(x => L(`M${x} 57L${n(54 + (x - 54) * 1.4)} 63`, INK, 0.8, 'opacity=".5"')).join('')}`
+        // the name is the line that is picked in a terminal, with its cursor
+        const plate = R(0, 62, 108, 20, INK) + R(54 + (id === 'today' ? 5 : 4) * 3.92 + 2, 64.6, 5.5, 11, '#000d05', 'class="tw"')
+
+        return play({ away: awayTile(this), back, plate, line: INK, rx: 3, moves: RAINING }, rainAct(id, isAsking, NIGHT_OWL, SUIT, INK), isNow, mood, isAsking)
+      },
+    },
     bubble: { fill: '#03110a', ink: PALE, edge: INK },
     wears: { lead: NIGHT_OWL, pilot: HEADSET, painter: NIGHT_OWL, guide: NIGHT_OWL, singer: NIGHT_OWL + HAIR, chef: HATS.chef + rim(COAT), gazer: HEADSET, sun: NIGHT_OWL, fan: SUIT, curator: SUIT },
     pal: READER,

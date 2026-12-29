@@ -75,6 +75,35 @@ export function referee(x: number, y: number, call: Call, up: 1 | -1, size = 1.2
   return `<g transform="translate(${n1(x)} ${n1(y)}) scale(${n1(size * up)} ${size}) translate(-14 -19.600)"><ellipse cx="14" cy="19.600" rx="8" ry="1.400" fill="#000" opacity=".25"/>${[9, 11.8, 14.8, 17.6].map(at => R(at, 17, 1.4, 2.6, shade)).join('')}${R(9, 7, 10, 1, body)}${R(8, 7.6, 12, 9.4, body)}${shirt}${R(9.2, 12, 1.7, 0.9, cheek)}${R(17.1, 12, 1.7, 0.9, cheek)}${eyes}${arms}${cap}</g>`
 }
 
+// ---- what the referee says ----
+/** About how wide words are in the condensed face, at size 14. */
+const wideOf = (words: string): number => [...words].reduce((w, c) => w + (/[ilj!'’.,:| ]/.test(c) ? 3.7 : /[mwMW]/.test(c) ? 10 : /[A-Z+−]/.test(c) ? 8 : 6.7), 0)
+/** A word bubble at the mouth of a referee whose feet are at (x, y). side: where it goes, 1 to the right; over the head where there
+ *  is no room for it. wait: how many seconds after the picture it comes, so that the ball has landed first. */
+export function speak(x: number, y: number, side: 1 | -1, words: string, paper = '#ffffff', ink = '#10161a', wait = 0): string {
+  if (words === '') return ''
+  const wide = n1(wideOf(words) * 1.08 + 15)
+  const isBeside = side > 0 ? x + 18 + wide <= 994 : x - 18 - wide >= 6
+  const left = n1(isBeside ? (side > 0 ? x + 18 : x - 18 - wide) : Math.max(6, Math.min(994 - wide, x - wide / 2)))
+  const top = n1(isBeside ? y - 25.5 : y - 45)
+  const edge = isBeside ? (side > 0 ? left : left + wide) : x
+  const tail = isBeside ? `M${n1(edge + side * 0.8)} ${n1(top + 8.5)}L${n1(x + side * 11.5)} ${n1(top + 17.2)}L${n1(edge + side * 0.8)} ${n1(top + 14.6)}` : `M${n1(x - 3.500)} ${n1(top + 17.9)}L${n1(x)} ${n1(top + 24)}L${n1(x + 3.500)} ${n1(top + 17.9)}`
+  return `<g class="pop" style="animation-delay:${wait}s;transform-origin:${isBeside ? (side > 0 ? '0% 90%' : '100% 90%') : '50% 100%'}">${R(left, top, wide, 19, paper, 'rx="6.500" stroke="#0a120d" stroke-width="1.500"')}<path d="${tail}" fill="${paper}" stroke="#0a120d" stroke-width="1.500" stroke-linejoin="round"/>` +
+    `<text x="${n1(left + wide / 2)}" y="${n1(top + 14.8)}" text-anchor="middle" ${COND} font-size="15" font-weight="800" fill="${ink}">${esc(words)}</text></g>`
+}
+/** How far from the middle a referee stands beside the big bubble. */
+export const besideCry = (words: string, size = 40): number => cryWide(words, size) / 2 + (size > 32 ? 39 : 33)
+/** The same for the big moments: the letters fill a bubble, and the referee at its left end shouts them. */
+const cryWide = (words: string, size: number): number => n1([...words].reduce((w, c) => w + (/[I ]/.test(c) ? 0.42 : c === 'L' || c === 'E' || c === 'F' ? 0.54 : 0.64) * size, 0) + 30)
+export function cry(words: string, t: Team, size = 40): string {
+  const wide = cryWide(words, size)
+  const [left, top, tall] = [n1(500 - wide / 2), size > 32 ? 45 : 55, size > 32 ? 47 : 35]
+  const [r = 0, g = 0, b = 0] = partsOf(t.color)
+  const ink = r * 0.3 + g * 0.6 + b * 0.1 > 150 ? '#10161a' : t.color
+  return `<g class="pop" style="transform-origin:0% 90%">${R(left, top, wide, tall, '#ffffff', `rx="13" stroke="${ink}" stroke-width="3"`)}<path d="M${left + 1.6} ${top + tall - 24}L${left - 15} ${top + tall - 9}L${left + 1.6} ${top + tall - 13}" fill="#ffffff" stroke="${ink}" stroke-width="3" stroke-linejoin="round"/>${R(left + 1.4, top + tall - 24.500, 3, 13, '#ffffff')}` +
+    `<text x="502" y="${n1(top + tall / 2 + size * 0.37)}" text-anchor="middle" ${BIG} font-size="${size}" letter-spacing="4" fill="${ink}">${words}</text></g>`
+}
+
 // ---- the lit board ----
 export const BLACK = R(0, 0, 1000, LED, '#070b09') + `<path d="M132 ${LED - 0.6}H868" stroke="#2c3a33" stroke-width="1.200"/>`
 /** One end of the board: the team and its points, or its record while there are none. mark: who has the ball, the fouls. */
@@ -145,18 +174,19 @@ export const capOf = (ink: string): string => R(8.4, 4.8, 11.2, 2.8, ink, 'rx="1
 
 /** A dark edge behind big letters on a pale ground. */
 const edge = (words: string, size: number): string => `<g class="pop"><text x="500" y="${size > 40 ? 83 : 80}" text-anchor="middle" ${BIG} font-size="${size}" letter-spacing="7" fill="#0b1218" stroke="#0b1218" stroke-width="12" stroke-linejoin="round">${words}</text></g>`
-/** Ten seconds of big letters: loud for the fan's own side and for a game only watched, small for the other side. */
-export function moment(words: string, t: Team, isRival: boolean, falls: string, size = 46, isPale = false): string {
-  const wide = words.length * (size > 40 ? 16.5 : 14) + 40
-  return `<g class="show">${isRival ? (isPale ? edge(words, 30) : '') + shout(words, t, 30) + referee(500 - wide, 93, 'good', 1) : (isPale ? edge(words, size) : '') + shout(words, t, size) + referee(500 - wide, 93, 'good', 1, 1.65) + referee(500 + wide, 93, 'good', -1, 1.65) + falls}</g>`
+/** Ten seconds of one big bubble that the referee shouts: loud for the fan's own side and for a game only watched, small for
+ *  the other side. */
+export function moment(words: string, t: Team, isRival: boolean, falls: string): string {
+  const wide = besideCry(words, isRival ? 27 : 40)
+  return `<g class="show">${isRival ? cry(words, t, 27) + referee(500 - wide, 93, 'good', 1) : cry(words, t) + referee(500 - wide, 93, 'good', 1, 1.65) + referee(500 + wide, 93, 'good', -1, 1.65) + falls}</g>`
 }
 export const party = (t: Team, count: number): string => confetti([t.color, lift(t.color, 0.6), t.alt, '#ffffff', '#ffd23c'], count)
 export const isRivalOf = (fan: string, t: Team, home: Team, away: Team): boolean => (home.abbr === fan || away.abbr === fan) && t.abbr !== fan
-/** The end: the winners' city in big letters. */
-export function winners(t: Team, isGlad: boolean, isPale = false): string {
+/** The end: the winners' city in big letters, and the referee's last words. */
+export function winners(t: Team, isGlad: boolean, words: string, isPale = false): string {
   const city = t.city.toUpperCase()
   const size = city.length > 18 ? 27 : city.length > 11 ? 34 : 46
-  return (isPale ? edge(`${city} WINS`, size) : '') + shout(`${city} WINS`, t, size) + referee(130, 93, 'good', 1, 1.65) + referee(870, 93, 'good', -1, 1.65) + (isGlad ? confetti([t.color, lift(t.color, 0.6), t.alt, '#ffffff'], 50) : '')
+  return (isPale ? edge(`${city} WINS`, size) : '') + shout(`${city} WINS`, t, size) + referee(130, 93, 'good', 1, 1.65) + speak(124, 88, -1, words) + referee(870, 93, 'good', -1, 1.65) + (isGlad ? confetti([t.color, lift(t.color, 0.6), t.alt, '#ffffff'], 50) : '')
 }
 
 export type Says = { score: { home: number; away: number } | null; won: Side | null; left: string; ink: string; mid: string; right: string; isLoud?: boolean; marks?: { home: string; away: string } }

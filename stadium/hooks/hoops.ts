@@ -2,6 +2,7 @@
 // chooser's list) are feed.ts. Shots carry a place: x 0 to 50 feet across, y feet out from the rim.
 import { LEAGUES, periodName, playedAt } from './leagues'
 import { gameHead, num, str } from './feed'
+import { courtWhistle } from './calls'
 import type { GameHead } from './feed'
 import type { GameView, HoopKind, HoopStep, HoopTeam, HoopView, KeyPlay, Side, Sport } from '../types'
 
@@ -158,6 +159,8 @@ export function hoopViewAt(g: HoopGame, at: number, isFresh: boolean, isReplay: 
     isFresh: isFresh && lastAt === at,
     wins: all.filter((_, i) => i % skip === 0 || i === all.length - 1),
     hoops: {
+      whistle: past.slice(lastAt + 1).reduce<string | null>((w, s) => courtWhistle(s.type) ?? w, null),
+      isAndOne: last.kind === 'foul' && past.slice(Math.max(0, lastAt - 6), lastAt).some(s => s.kind === 'shot' && s.isMade && s.side !== last.side && s.period === last.period && s.clock === last.clock),
       last, home: tally('home'), away: tally('away'), run, flow, played: Math.round(playedAt(g.sport, last)),
       shots: past.flatMap(s => (s.at === null || s.side === null ? [] : [{ side: s.side, x: s.at.x, y: s.at.y, isMade: s.isMade, isThree: s.isThree }])),
       baskets: past.filter(s => s.kind === 'shot' && s.isMade && s.side !== null).slice(-24).map(s => ({ side: s.side!, who: surname(s.who), points: s.points })),
