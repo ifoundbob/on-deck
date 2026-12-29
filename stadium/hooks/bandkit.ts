@@ -40,10 +40,16 @@ export function stands(home: Team, away: Team, share: number, full: number): str
 }
 
 // ---- who is on the field ----
-/** A player, feet at (0, 0), looking right. The home side wears its colour, the away side white. */
-export const kit = (id: string, t: Team, isHome: boolean): string => {
-  const [shirt, legs] = isHome ? [t.color, '#e8ecef'] : ['#f4f6f8', t.color]
-  return `<g id="${id}">${R(-2.6, -3.4, 1.9, 3.4, legs)}${R(0.7, -3.4, 1.9, 3.4, legs)}${R(-3.2, -8.2, 6.4, 5.2, shirt, 'rx="1.200"')}${isHome ? '' : R(-3.2, -5.6, 6.4, 1, t.color)}${R(2, -7, 3, 1.4, shirt)}<circle cy="-10" r="2.900" fill="${t.color}" stroke="#ffffff" stroke-width=".500"/><path d="M1.400-9.600h2.200v1.600H1.800" fill="none" stroke="#fff" stroke-width=".700"/></g>`
+const WHITE = '#f4f6f8'
+/** A player, feet at (0, 0), looking right. The home side wears its colour, the away side white. Where the two colours are
+ *  near each other (Denver and Buffalo, both blue) a white leg or a blue one makes them look alike: the home side is then in
+ *  its colour from head to foot and the visitors in white, with their second colour on the helmet and the stripe. */
+export const kit = (id: string, t: Team, isHome: boolean, other: Team): string => {
+  const home = (isHome ? t : other).color
+  const isAlike = apartBy(t.color, other.color) <= 110 && apartBy(home, WHITE) > 160
+  const trim = !isAlike || isHome ? t.color : apartBy(t.alt, home) > 110 && apartBy(t.alt, WHITE) > 110 ? t.alt : '#c3cbd2'
+  const [shirt, legs] = isAlike ? (isHome ? [t.color, t.color] : [WHITE, '#dfe4e8']) : isHome ? [t.color, '#e8ecef'] : [WHITE, t.color]
+  return `<g id="${id}">${R(-2.6, -3.4, 1.9, 3.4, legs)}${R(0.7, -3.4, 1.9, 3.4, legs)}${R(-3.2, -8.2, 6.4, 5.2, shirt, 'rx="1.200"')}${isHome ? '' : R(-3.2, -5.6, 6.4, 1, trim)}${R(2, -7, 3, 1.4, shirt)}<circle cy="-10" r="2.900" fill="${trim}" stroke="#ffffff" stroke-width=".500"/><path d="M1.400-9.600h2.200v1.600H1.800" fill="none" stroke="#fff" stroke-width=".700"/></g>`
 }
 export type Call = 'stand' | 'good' | 'first' | 'flag' | 'nope' | 'arm' | 'yellow' | 'red' | 'board'
 /** Little Claude with the whistle, feet at (x, y): a striped shirt, a black cap, and the call with its arms. */

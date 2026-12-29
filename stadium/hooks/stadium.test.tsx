@@ -1,4 +1,5 @@
 import { expect, test } from 'claude-code/testing'
+import { kit } from './bandkit'
 import { scoreLine } from './board'
 import { tellApart, findGame, keysOf, parseGame, parseSlate, isThin, placeIn, reached, shortPlay, viewAt } from './feed'
 import { courtBand } from './courtband'
@@ -460,6 +461,60 @@ test('the other sports: runs and late lead changes, penalties that give a power 
   const pitch = pitchKeys([kick], { home: 'LEE', away: 'BIR' })
   expect(pitch.keys[0]!.label).toBe('Penalty saved')
   expect(pitch.head).toBe('Shots on target: LEE 1 of 1, BIR 0 of 0')
+})
+
+test('plain /stadium goes to the fan\'s team that is playing now, and to the sport last followed when none is', async ($, on) => {
+  const state: Record<string, any> = { prefs: { sport: 'ncaaf', game: '', mine: { nfl: 'CHI', ncaaf: 'OSU' }, follow: { nfl: 'SF' }, delay: 0, band: true } }
+  const live = new Set<string>(['chi'])
+  let isDown = false
+  on('state.get', (_, e) => ({ value: { value: state[e.key], version: e.key in state ? 1 : 0 } }))
+  on('state.set', (_, e) => {
+    state[e.key] = e.value
+    return { value: { isSet: true, version: 2 } } as never
+  })
+  on('store.get', () => ({ value: undefined }) as never)
+  on('store.set', () => ({ value: undefined }) as never)
+  on('clock.after', () => new Promise<never>(() => {}))
+  on('theme.set', () => ({ value: { isDrawn: true, requestId: 'backdrop' } }) as never)
+  const game = (id: string, us: string, isLive: boolean) => ({ id, date: KICKOFF, status: { type: { state: isLive ? 'in' : 'post' } }, competitions: [{ status: { type: { state: isLive ? 'in' : 'post' } }, competitors: [{ homeAway: 'home', team: { abbreviation: us } }, { homeAway: 'away', team: { abbreviation: 'XX' } }] }] })
+  on('http.fetch', (_, e) => {
+    const team = /teams\/(\w+)\/schedule/.exec(e.url)?.[1] ?? ''
+    if (isDown && team !== '') return { value: { status: 500, ok: false, headers: {}, text: '' } } as never
+    const body = e.url.includes('summary') ? FEED : team !== '' ? { events: [game(team === 'chi' ? '1' : `9${team}`, team.toUpperCase(), live.has(team))] } : { events: [game('1', 'CHI', true), game('9osu', 'OSU', live.has('osu')), game('9tor', 'TOR', live.has('tor'))] }
+    return { value: { status: 200, ok: true, headers: {}, text: JSON.stringify(body) } } as never
+  })
+  const say = async (args: string) => ($ as any).command.run({ command: 'stadium', args, origin: { kind: 'composer' }, presentation: { isFullscreen: false, columns: 80 } })
+  await say('')
+  expect([state.prefs.sport, state.prefs.follow.nfl, state.view.sport].join()).toBe('nfl,CHI,nfl')
+  // a sport named, or a team, is what is meant, whoever is playing
+  await say('cfb')
+  expect(state.prefs.sport).toBe('ncaaf')
+  // two at once: the sport last followed
+  live.add('osu')
+  await say('')
+  expect(state.prefs.sport).toBe('ncaaf')
+  // none playing, or no schedule to be had: as before
+  live.clear()
+  await say('')
+  expect(state.prefs.sport).toBe('ncaaf')
+  live.add('chi')
+  isDown = true
+  await say('on')
+  expect(state.prefs.sport).toBe('ncaaf')
+})
+
+test('two blue sides: the home side is all blue, the visitors all white with their second colour', () => {
+  const team = (color: string, alt: string) => ({ id: '1', abbr: 'A', city: 'A', name: '', color, alt, record: '' })
+  const [blue, navy, red] = [team('#0076b6', '#bbbbbb'), team('#003c7f', '#c9243f'), team('#e31837', '#ffb612')]
+  expect(kit('gh', blue, true, navy).includes('#e8ecef')).toBe(false)
+  const away = kit('ga', navy, false, blue)
+  expect(away.includes('#003c7f')).toBe(false)
+  expect(away.split('#c9243f').length).toBe(3)
+  // no second colour that shows: silver
+  expect(kit('ga', team('#003c7f', '#ffffff'), false, blue).includes('#c3cbd2')).toBe(true)
+  // red against blue: as it was
+  expect(kit('gh', blue, true, red).includes('#e8ecef')).toBe(true)
+  expect(kit('ga', red, false, blue).includes('fill="#e31837"')).toBe(true)
 })
 
 test('with no team of its own it takes the game that is on, and a team is added once the feed has it', async ($, on) => {

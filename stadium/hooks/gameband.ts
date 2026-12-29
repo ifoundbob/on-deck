@@ -171,7 +171,7 @@ export function footballBand(v: GameView, fan: string, now: number): { svg: stri
   } else if (s === null || v.phase === 'pre') play = `<g transform="translate(${X(35)} ${MID})">${BALL}</g>${referee(X(50, 80), 88, 'stand', 1, 1.4)}`
   const isUp = (isBig && !isRival) || isWon
   return {
-    svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${GAME_WIDE} ${GAME_TALL}" width="${GAME_WIDE}" height="${GAME_TALL}">${CSS}${move}${CALM}<defs>${kit('gh', home, true)}${kit('ga', away, false)}</defs><g${isUp ? ' class="up"' : ''}>${stands(home, away, share, full)}</g>${grass(home, away)}${play}${show}${board(v, home, away, now, isBig)}</svg>`,
+    svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${GAME_WIDE} ${GAME_TALL}" width="${GAME_WIDE}" height="${GAME_TALL}">${CSS}${move}${CALM}<defs>${kit('gh', home, true, away)}${kit('ga', away, false, home)}</defs><g${isUp ? ' class="up"' : ''}>${stands(home, away, share, full)}</g>${grass(home, away)}${play}${show}${board(v, home, away, now, isBig)}</svg>`,
     alt: s === null ? `${away.city} at ${home.city}, ${untilText(v.kickoff, now).toLowerCase()}` : `${away.city} ${s.away}, ${home.city} ${s.home}. ${v.phase === 'final' ? 'Final' : v.phase === 'half' ? 'Halftime' : `${quarter(s.period)} ${s.clock}${s.down > 0 ? `, ${downText(s)} at ${s.where}` : ''}. ${shortPlay(s.text)}`}`,
   }
 }

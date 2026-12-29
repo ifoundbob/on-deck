@@ -19,7 +19,7 @@ Start a new session afterwards, then type `/stadium`.
 
 | Command | What it does |
 | --- | --- |
-| `/stadium` | Your own team's game, or one that is on now if you have not named a team |
+| `/stadium` | Whichever of your teams is playing now. When none is, your team in the league you last followed, or a game that is on if you have not named a team |
 | `/stadium <league> <TEAM>` | Follows that team, such as `/stadium nfl SF`, `/stadium cbb DUKE`, `/stadium soccer LIV` or `/stadium rugby IRE` |
 | `/stadium add <league> <TEAM>` | Makes it your team in that league: its games come first, and its scores get the full show |
 | `/stadium remove <league>` | You have no team there any more |
@@ -37,5 +37,6 @@ Where the Deck is installed, Stadium has its picture on the Deck's Themes page, 
 
 - Scores and plays come from ESPN's public feed. It is unofficial, and it can change or stop without notice. It is asked only while Stadium is on or its scoreboard is open, and the only thing sent is which game or team you follow.
 - The feed does not say everything. Where it doesn't say where a play went, the picture places it by the words of the play; the players in the band are drawn for show and are not tracked positions.
+- Where two football teams wear nearly the same colour, the visitors in the band are in white, with their second colour on the helmet.
 - Teams are shown by city, name and colours, without logos. Stadium is not connected with ESPN, any league or any team.
 - Picking another theme takes Stadium off.

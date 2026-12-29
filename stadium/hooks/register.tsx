@@ -199,7 +199,7 @@ async function readSlate($: EngineInterface, sport: Sport): Promise<any> {
 
 let mineAt = 0
 /** The next game of each of the fan's teams, the live ones first, then by date. A team that can't be read is left out this time. */
-async function readMine($: EngineInterface): Promise<void> {
+async function readMine($: EngineInterface): Promise<SlateGame[]> {
   mineAt = Date.now()
   const { mine: teams } = await read($, prefs)
   const got = await Promise.all(SPORTS.filter(sport => teams[sport] !== undefined).map(sport => scheduleOf($, sport, teams[sport] ?? '').then(d => nextSlate(d, sport)).catch(error => {
@@ -208,6 +208,14 @@ async function readMine($: EngineInterface): Promise<void> {
   })))
   const games = got.filter(g => g !== undefined).sort((a, b) => Number(b.state === 'in') - Number(a.state === 'in') || a.kickoff - b.kickoff)
   if (games.length > 0 || SPORTS.every(sport => teams[sport] === undefined)) await update($, mine, () => games)
+  return games
+}
+/** The game one of the fan's teams is playing right now: in the sport last followed if there is one, else the one that began first. */
+async function liveNow($: EngineInterface, last: Sport): Promise<SlateGame | undefined> {
+  // a slow feed does not hold the field up: after four seconds the sport last followed is shown, as before
+  const late = new Promise<SlateGame[]>(done => $.clock.after(4000, () => done([])))
+  const live = (await Promise.race([readMine($), late])).filter(g => g.state === 'in')
+  return live.find(g => g.sport === last) ?? live[0]
 }
 const fill = ($: EngineInterface, to: Shelf): void => {
   void update($, shelf, () => to).then(() => (to === 'mine' ? readMine($) : readSlate($, to))).catch(error => $.ui.log(`Stadium: ${reason(error)}`))
@@ -428,7 +436,9 @@ async function command($: EngineInterface, args: string): Promise<{ text: string
   const p = await read($, prefs)
   const isPlayback = word === 'replay'
   const named = isPlayback ? second : word === 'on' || word === 'live' ? undefined : word
-  const sport = league ?? p.sport
+  // plain /stadium goes to whichever of the fan's teams is playing now
+  const live = isPlayback || (named ?? '') !== '' || league !== undefined ? undefined : await liveNow($, p.sport)
+  const sport = live?.sport ?? league ?? p.sport
   // no team named: the one followed there; a plain /stadium goes back to the fan's own
   const team = isTeam(named) ? named.toUpperCase() : isPlayback ? teamFor(p, sport) : fanFor(p, sport)
   const rate = Number(isTeam(second) ? third : second)
@@ -436,7 +446,7 @@ async function command($: EngineInterface, args: string): Promise<{ text: string
   if (!isPlayback) await choose($, { sport, game: '', ...asTeam(p, sport, team) })
   await $.store.set(ON_KEY, 'on')
   const why = await setLook($, sport)
-  const wrong = await follow($, sport, team, isPlayback)
+  const wrong = await follow($, sport, team, isPlayback, live?.id)
   if (wrong !== '') return { text: `Stadium is on. ${wrong}.` }
   const v = await read($, view)
   const drawn = why === '' ? '' : ` Nothing draws the field here: ${why}`

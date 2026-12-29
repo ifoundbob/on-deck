@@ -116,7 +116,7 @@ The game itself plays in a band above the message box, so you can follow it with
 
 ![The five sports' bands](screenshots/stadium-bands.png)
 
-- `/stadium` puts on a game that is being played now. `/stadium nba BOS` picks a league and a team, and `/stadium add nba BOS` makes it your team there.
+- `/stadium` goes to whichever of your teams is playing now, or to a game that is on if you have not named a team. `/stadium nba BOS` picks a league and a team, and `/stadium add nba BOS` makes it your team there.
 - Where the Deck is installed, Stadium has its picture on the Themes page and its scoreboard as a page of the Deck. Without the Deck, `/stadium board` opens the scoreboard in a pane of its own.
 - `/stadium delay 30` holds each play back 30 seconds, so that it doesn't spoil a broadcast that runs behind.
 
