@@ -7,12 +7,12 @@
     {
       "name": "on-deck",
       "source": "./",
-      "description": "The Deck: a usage gauge above the prompt and a side pane with Calendar, On This Day, Word of the Day, Inspiration, Sky (the moon, sunrise, sunset and the weather for your city or ZIP code) and a theme picker, each page opening on a small drawn scene. Comes with fourteen backdrops: DECKAMP, a music player that wears your own classic Winamp skins, with ribbons of light that drift with the song, Googie Signs, the Frozen Lake, a living Las Vegas, Code Rain in six colours, an Ant Farm whose colony digs while Claude works, Cutline, riders duelling in walls of light, the Reef Tank, a living aquarium whose fish come to the glass when it is your turn, the Pâtisserie, a pink pastry shop where a cake is piped while Claude works and sprinkles fall when a long job is done, Pressed Paper, a quiet sheet of handmade paper in eleven inks and ten shades, with leaf shadows and drifting sunlight, and our versions of four Theme Examples themes, Aurora Borealis, Ember Hearth, Semicolony and Sea Sparkle, each in six colours, as the Original or our Remix. Each theme's settings are on the Themes page."
+      "description": "The Deck: a usage gauge above the prompt and a side pane with Calendar, On This Day, Word of the Day, Inspiration, Sky (the moon, sunrise, sunset and the weather for your city or ZIP code) and a theme picker, each page opening on a small drawn scene. Comes with fifteen backdrops: DECKAMP, a music player that wears your own classic Winamp skins, with ribbons of light that drift with the song, Googie Signs, the Frozen Lake, a living Las Vegas, Code Rain in six colours, an Ant Farm whose colony digs while Claude works, Cutline, riders duelling in walls of light, the Reef Tank, a living aquarium where tiny Claude dives with the fish and holds up a sign when it is your turn, the Pâtisserie, a pink pastry shop where a cake is piped while Claude works and sprinkles fall when a long job is done, Pressed Paper, a quiet sheet of handmade paper in eleven inks and ten shades, with leaf shadows and drifting sunlight, the Claude-Boy, the glowing screen of an old wrist instrument in five lights, whose pulse quickens while Claude works, and our versions of four Theme Examples themes, Aurora Borealis, Ember Hearth, Semicolony and Sea Sparkle, each in six colours, as the Original or our Remix. Each theme's settings are on the Themes page."
     },
     {
       "name": "on-deck-band",
       "source": "./band",
-      "description": "A band above the message box that matches the theme: snow that piles up on the Frozen Lake, a Googie desert at dusk, the Vegas Strip by the hour, code piling up on Code Rain, a conveyor belt of pink treats on the Pâtisserie, a strip of paper with drifting light and leaf shadows on Pressed Paper, and strips of northern lights, firelight, the specimen sheet and the glowing sea on the Theme Examples remixes."
+      "description": "A band above the message box that matches the theme: snow that piles up on the Frozen Lake, a Googie desert at dusk, the Vegas Strip by the hour, code piling up on Code Rain, a conveyor belt of pink treats on the Pâtisserie, a strip of paper with drifting light and leaf shadows on Pressed Paper, the pulse and a clock for the turn on the Claude-Boy, the floor of the tank on the Reef Tank, and strips of northern lights, firelight, the specimen sheet and the glowing sea on the Theme Examples remixes."
     },
     {
       "name": "inbox",
@@ -27,8 +27,8 @@
     {
       "name": "sidekick",
       "source": "./sidekick",
-      "description": "A little Claude beside the message box: he reads, types, paints, thinks, naps, cheers and waves with what is going on, a little differently each time, and dresses for five of the Deck's themes. A score card for your Stadium teams can be switched on. Works with or without the Deck. /sidekick"
+      "description": "A little Claude beside the message box: he reads, types, paints, thinks, naps, cheers and waves with what is going on, a little differently each time, and dresses for seven of the Deck's themes. A score card for your Stadium teams can be switched on. Works with or without the Deck. /sidekick"
     }
   ],
-  "description": "The Deck, its Band, an Inbox, Stadium and Sidekick: a usage gauge, a side pane of daily pages, fourteen themes, a live game behind the chat and a little Claude beside the message box, for the Claude desktop app."
+  "description": "The Deck, its Band, an Inbox, Stadium and Sidekick: a usage gauge, a side pane of daily pages, fifteen themes, a live game behind the chat and a little Claude beside the message box, for the Claude desktop app."
 }

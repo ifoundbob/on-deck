@@ -47,6 +47,8 @@ export type PaperSettings = { ink: 'red' | 'orange' | 'gold' | 'green' | 'teal' 
 export type PatisserieSettings = { fall: 'off' | 'gentle' | 'lively'; hour: 'clock' | 'day' | 'night'; belt: 'on' | 'off' }
 
 // Reef Tank's settings, kept in the store as JSON: the hour its light keeps (the clock's or one held), and whether a tap feeds.
+/** The Claude-Boy's light, and the plain glass or the metal case round it. */
+export type BoySettings = { color: 'green' | 'amber' | 'blue' | 'white' | 'red'; style: 'glass' | 'case' }
 export type ReefSettings = { light: 'clock' | 'day' | 'dusk' | 'night'; tap: boolean }
 
 export type RemixColor = 'original' | 'pink' | 'violet' | 'cyan' | 'amber' | 'green'
@@ -72,6 +74,8 @@ declare module 'claude-code' {
       paperPrefs: PaperSettings; paperParty: number
       // Reef Tank: its settings, when food was last dropped (ms, 0: none), and how many helpers are at work (up to 4).
       reefPrefs: ReefSettings; reefFed: number; reefHelpers: number
+      // Claude-Boy: its settings, and the temperature where you are, in the units of the place (null: no place set, or no reading).
+      boyPrefs: BoySettings; boySky: { temp: number; isMetric: boolean } | null
     }
   }
 }

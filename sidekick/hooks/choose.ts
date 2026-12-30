@@ -1,6 +1,7 @@
 // Which doing the little Claude is at: what kind of work a tool is, which doings belong to an activity on a theme, and the
 // pick among them. The pick is kept in $.state, and the next one follows from the one before it, so a redraw never
 // rolls dice of its own: the same state gives the same picture.
+import { byTheCase, inPhosphor } from './claudeboy'
 import { MOODS } from './moods'
 import { OWN, THEMES, ballOf, dressOf, inkOf, themeOf } from './outfits'
 import { actOf, cut } from './pal'
@@ -88,15 +89,19 @@ export const isOver = (p: SidePick, key: string, now: number): boolean => p.key 
 const SIX = Object.keys(FIRST) as Pose[]
 export const ownerOf = (word: string): Theme | '' => THEMES.find(t => Object.hasOwn(OWN[t], word)) ?? ''
 /** scene: the theme's, as its mod names it. A theme's own doing keeps its costume when it is shown on another. */
-export type Show = { scene?: string; rain?: string; count?: number; color?: string }
-export const pictureOf = (word: string, { scene = '', rain = 'green', count = 0, color = '#1f8fd0' }: Show = {}): Act => {
+export type Show = { scene?: string; rain?: string; /** The Claude-Boy's light, and whether it has its metal case on. */ boy?: string; isCased?: boolean; count?: number; color?: string }
+export const pictureOf = (word: string, { scene = '', rain = 'green', boy = 'green', isCased = false, count = 0, color = '#1f8fd0' }: Show = {}): Act => {
   const theme = ownerOf(word) || themeOf(scene)
   const ink = inkOf(scene, rain)
   const d = dressOf(theme, ink)
   const doing: Doing | undefined = Object.hasOwn(MOODS, word) ? (MOODS as Record<string, Doing>)[word] : theme === '' ? undefined : OWN[theme][word]
-  if (doing === undefined) return actOf((SIX as string[]).includes(word) ? (word as Pose) : 'idle', count, color, d)
+  const act: Act = doing === undefined ? actOf((SIX as string[]).includes(word) ? (word as Pose) : 'idle', count, color, d) : { hold: doing.hold, frames: cut(doing.draw({ d, count, color, ink, ball: ballOf(scene) })) }
+  if (theme !== 'claudeboy') return act
+  if (isCased) return { hold: act.hold, frames: byTheCase(act.frames, boy) }
+  // on the instrument's glass he is all in one color; the number that wants a look is in its lamp's, a team's score in the team's
+  const is = (activity: Activity): boolean => poolOf(activity, '').includes(word)
 
-  return { hold: doing.hold, frames: cut(doing.draw({ d, count, color, ink, ball: ballOf(scene) })) }
+  return { hold: act.hold, frames: inPhosphor(act.frames, boy, is('wave'), is('cheer') ? color : '') }
 }
 
 /** Every word that /sidekick try takes for him, in the order in which `try all` goes through them. */
@@ -105,4 +110,8 @@ export const PLAIN: readonly string[] = ORDER.flatMap(a => poolOf(a, ''))
 export const themed = (theme: Theme): string[] => Object.keys(OWN[theme])
 export const EVERY: readonly string[] = [...PLAIN, ...THEMES.flatMap(themed)]
 /** What a word after `try` stands for: a doing, all of them, all of a theme's, or nothing known. */
-export const wordsFor = (word: string): readonly string[] => (word === 'all' ? EVERY : word === 'themes' ? THEMES.flatMap(themed) : (THEMES as readonly string[]).includes(word) ? themed(word as Theme) : EVERY.includes(word) ? [word] : [])
+export const wordsFor = (said: string): readonly string[] => {
+  const word = said === 'claude-boy' ? 'claudeboy' : said // with its hyphen too
+
+  return word === 'all' ? EVERY : word === 'themes' ? THEMES.flatMap(themed) : (THEMES as readonly string[]).includes(word) ? themed(word as Theme) : EVERY.includes(word) ? [word] : []
+}

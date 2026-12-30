@@ -1,6 +1,6 @@
 # The Deck
 
-A mod for the Claude desktop app. It adds a usage gauge above the prompt, a side pane of daily pages, and fourteen themes. A second plugin, the Band, adds a strip above the message box that matches the theme. A third, Stadium, puts a live game behind the chat, and a fourth, Sidekick, puts a little Claude beside the message box.
+A mod for the Claude desktop app. It adds a usage gauge above the prompt, a side pane of daily pages, and fifteen themes. A second plugin, the Band, adds a strip above the message box that matches the theme. A third, Stadium, puts a live game behind the chat, and a fourth, Sidekick, puts a little Claude beside the message box.
 
 ![Googie Signs](screenshots/googie.jpg)
 
@@ -11,7 +11,7 @@ A mod for the Claude desktop app. It adds a usage gauge above the prompt, a side
 - **On This Day:** events from history, from Wikipedia. A time machine is set to one of them; the grave ones get no jokes.
 - **Word of the Day** and **Inspiration:** a new one each day, on a billboard and on a stage. **Next act** brings another quotation.
 - **Sky:** tonight's moon, sunrise and sunset, and the weather for your city or ZIP code: now, the next hours and the coming days, in Fahrenheit in the United States and Celsius elsewhere. For places in the United States it also shows the National Weather Service's warnings. Type the place in the box on the Sky page.
-- **Themes:** pictures of the fourteen themes. Click one, or its name, to put it on. **⚙️ Settings** opens the settings of the theme that is on (its hour, colour, weather and so on) as links. At the bottom, set your place for Sky and **Check for updates**. For more, see Anthropic's [Theme Examples](https://github.com/anthropics/claude-plugins-official/tree/main/plugins/theme-examples).
+- **Themes:** pictures of the fifteen themes. Click one, or its name, to put it on. **⚙️ Settings** opens the settings of the theme that is on (its hour, colour, weather and so on) as links. At the bottom, set your place for Sky and **Check for updates**. For more, see Anthropic's [Theme Examples](https://github.com/anthropics/claude-plugins-official/tree/main/plugins/theme-examples).
 - **DECKAMP:** a theme that turns the Deck into an old-school music player for Apple Music or Spotify. Behind the chat, slow ribbons of light drift with the song playing, at its tempo (its BPM in Music, where the song has one), and all but stand still while it is paused. A crew of little Claudes plays on top of the player, the list shows the song that is on and the ones that come next (**PL** folds it away), and the pages below are staged in a music club. Four looks (Classic, Chrome Sunset, Glacier and Ember) recolour the ribbons, the app and the Band. A win sets off fireworks over the ribbons. The player itself is Mac only: it drives the Music or Spotify app on a Mac. On Windows and Linux the theme, its looks and the backdrop still go on, but the player's buttons do nothing and the ribbons have no song to follow.
 - **DECKAMP in your own Winamp skins:** put classic Winamp skins (`.wsz` files) in `~/Music/Winamp Skins`, and the **SKIN** box under the player turns through them with its ◀ and ▶. The player, its equalizer and its list wear the skin, and the ribbons, the app and the Band take its colours. No skin comes with the plugin: they belong to the people who made them. Reading one needs [Node](https://nodejs.org) on the Mac. Skins for Winamp 3 and later (`.wal`) are another kind and don't work.
 - **Code Rain:** code falling down a black screen. Each column carries drops of half-width katakana and digits, white-hot at the front and fading behind, changing as they fall. Pick a colour (green, red, cyan, amber, violet or pink) a pace (calm, steady or urgent) and a column width (thin, narrow, medium or wide). Tap to send a ripple through the code. Its fireworks are made of code. The Deck's pane gets a terminal header that plays short sessions one after another: a trace, a boot, a decrypt, a chat, a process list and a scan.
@@ -19,7 +19,8 @@ A mod for the Claude desktop app. It adds a usage gauge above the prompt, a side
 - **Frozen Lake:** a frozen lake seen from above, with cracks in the ice, open water with kayaks, skaters, snow drifts and a lit village on the shore. It follows your clock from night to day. Tap the ice: a quick tap throws a snowball and a held press cracks it.
 - **Ant Farm:** a glass ant farm under a farmyard (a farmhouse, a barn, a windmill, a silo, hay bales and a tractor), its sky following your clock and the weather in Las Vegas. The colony digs real tunnels that stay, ants branching out on their own and carrying sand up a grain at a time; more come out and they dig faster while Claude works. A queen lays eggs in her chamber as the day goes on, and the colony grows with them. A new colony moves in each day (or with `/antfarm new`), with a shake of the glass like an etch-a-sketch. Tap to drop a crumb. On a win, winged ants pour out and spiral into the sky.
 - **Cutline:** an arena seen from overhead, a dark etched deck with raised panels, where riders duel in square turns, each pulling a wall of light. They steer clear of the walls, the panels and each other, and now and then cut a rival off. A rider boxed in crashes in a ring of light and its walls dissolve; the last one riding wins the round, and the next lines up. Two riders while things are quiet; up to six, and faster, while Claude works. Tap to drop a block for them to steer round. A win is a victory lap round the arena's edge, then every wall bursts into pieces.
-- **Reef Tank:** a living saltwater aquarium: coral and sponges on two rock reefs, with a school of chromis, a clownfish pair in their anemone, a yellow tang, a blue tang, a shy royal gramma in its cave, a goby sifting the sand and a hermit crab, each steering itself. Bubbles pour while Claude works; when it is your turn the fish come to the glass; food drops when a long job (90 seconds or more) is done, and on a win; they go low while a tool keeps failing; and each helper at work brings three baby fish. The light follows your clock, with moonlight after dark. Tap the water to feed them. The Deck becomes the tank's cabinet, with bubbling pipes and a **🐠 Tank** page that shows who is in the tank and what they are up to.
+- **Reef Tank:** a living saltwater aquarium: coral and sponges on two rock reefs, with a school of chromis, a clownfish pair in their anemone, a yellow tang, a blue tang, a shy royal gramma in its cave, a goby sifting the sand and a hermit crab, each steering itself. Tiny Claude dives among them in a white suit and a clear dome: he makes his rounds, races the fish for the food, and holds up a sign beside the message box when it is your turn. Bubbles pour while Claude works; when it is your turn the fish come to the glass; food drops when a long job (90 seconds or more) is done, and on a win; they go low while a tool keeps failing; and each helper at work brings three baby fish. The light follows your clock, with moonlight after dark. Tap the water to feed them. The Deck becomes the tank's cabinet, with bubbling pipes, a small tank on top where a friend on the hood feeds them, pages staged on the sea floor, and a **🐠 Tank** page that shows who is in the tank and what they are up to. The Band is the floor of the tank, and Sidekick wears the dome too.
+- **Claude-Boy:** the chat on the glowing screen of an old wrist instrument. Contour lines of a valley that is nowhere lie behind the glass, one dial shows the hour and the other the temperature where you are, and a pulse runs across: quick while Claude works, slow when it is your turn, flat and leaning when a tool keeps failing. A win sends rings of light over the valley. Pick one of five lights (green, amber, ice blue, paper white, red), and plain glass or a metal case with lamps and screws. The Deck becomes the instrument itself, with four tabs: **STATUS** (your limits as gauges round little Claude, what the other pages hold, and the Inbox, where you have it), **DATA** (This Day, Word, Quote, Calendar, Sky), **RADIO** (Apple Music or Spotify on a tuning dial, Mac only) and **LOOK**. The Band is a strip of the same glass with a clock for the turn, and Sidekick wears goggles. The temperature needs your place on the Sky page; without one the dial shows dashes.
 - **Aurora Borealis, Ember Hearth, Semicolony and Sea Sparkle:** our versions of four of Anthropic's [Theme Examples](https://github.com/anthropics/claude-plugins-official/tree/main/plugins/theme-examples) themes. Each has the **Original**, Theme Examples' own scene ported, and Aurora, Ember Hearth and Sea Sparkle also have our **Remix**: northern lights over mountains, pines, a cabin and a still lake; a fireplace with candles, a log pile and a moonlit window; a moonlit cove with a lighthouse and a boat. Semicolony is the specimen sheet where code punctuation lives as small creatures, brought into focus under a loupe at your pointer. Each comes in six colours (classic, pink, violet, cyan, amber, green), answers the session (brighter while Claude works, a sign when it is your turn), and puts on a show for a win. The Deck's pane and the Band follow the style and colour.
 - **Pâtisserie:** a pink pastry shop's window seen from the street: pink pilasters, window boxes of roses and a striped awning hung with little lights; on the marble counter inside, a three-tier cake on a gold stand, a teacup, a cupcake under a glass cloche and a tower of macarons, with shelves of ribboned boxes and sweet jars behind. The whole app turns pink, your messages sit in raspberry bubbles and Claude's replies in pastry-box cards. The shop follows the session: while Claude works a piping bag pipes a bead border round each tier and drops a cherry on top; when it is your turn the cloche lifts off the cupcake; if a tool keeps failing the top macaron wobbles; and when a long job (90 seconds or more) is done, sprinkles shower down. By the clock the lamps and the awning's lights come on at 7 in the evening and the shop dims until 7 in the morning. On a win, and in place of fireworks, it rains sprinkles. The Deck's pane gets striped pink wallpaper and a plaque under the awning, its cards go raspberry and plum with a piped edge, and the Band becomes a conveyor belt of pink treats.
 - **Pressed Paper:** a quiet, one-colour theme: a sheet of handmade paper with its fibres lit from the side, leaf shadows that sway and a patch of sunlight that drifts across it. Pick one of eleven inks (red, orange, gold, green, teal, blue, violet, pink, sage, slate, sand) and a shade from 1 (soft) to 10 (rich); the whole app takes the colour. The leaves stir while Claude works, the light pools warm when it is your turn, a cloud passes when a tool keeps failing, and when a long job is done (or on a win, in place of fireworks) two bursts of paper confetti fly up from the corners and pressed petals drift down. The Deck's pane gets a deckle-edged paper label as its header, and its cards turn the ink's deep shades. `/paper still` holds it still.
@@ -29,11 +30,11 @@ A mod for the Claude desktop app. It adds a usage gauge above the prompt, a side
 
 Three big buttons, each with a little Claude, and under them the pages of the one you are in: **Today** (Calendar, Sky and, with its plugin, the Inbox), **Read** (This Day, Word and Quote) and **Look** (Themes, the scene by itself, and the pages of the Stadium and the Reef Tank while they are on).
 
-On Stadium, Vegas, Googie Signs, the Frozen Lake and Code Rain the button you are on is a small stage in the theme's own place, and little Claude plays a part on it: warms up with the ball of the sport you follow, deals cards, spins a hoop, skates, writes the code. Every other theme has the plain ones, bottom right:
+On Stadium, Vegas, Googie Signs, the Frozen Lake, Code Rain and the Reef Tank the button you are on is a small stage in the theme's own place, and little Claude plays a part on it: warms up with the ball of the sport you follow, deals cards, spins a hoop, skates, writes the code, finds a treasure. Every other theme has the plain ones, bottom right:
 
 ![The menu on Stadium, Vegas, Googie Signs, the Frozen Lake, Code Rain and the plain one](screenshots/menus.png)
 
-DECKAMP has the crew's stage and its player instead. In the terminal, which draws no pictures, the menu is a few lines of links. The movement stops where the system asks for less motion.
+DECKAMP has the crew's stage and its player instead. The Claude-Boy has its four tabs. In the terminal, which draws no pictures, the menu is a few lines of links. The movement stops where the system asks for less motion.
 
 ## The pages
 
@@ -41,9 +42,11 @@ Each page opens on a small drawn scene with the day's facts in it:
 
 ![This Day, the weather, Inspiration, the moon, Word of the Day and the Calendar](screenshots/pages.jpg)
 
-On Stadium, Vegas, Googie Signs, the Frozen Lake and Code Rain the scenes are drawn in the theme's own style. Code Rain's follow the colour you picked:
+On Stadium, Vegas, Googie Signs, the Frozen Lake, Code Rain and the Reef Tank the scenes are drawn in the theme's own style. Code Rain's follow the colour you picked:
 
 ![The same pages on Stadium, Vegas, Googie Signs, the Frozen Lake and Code Rain](screenshots/pages-styles.jpg)
+
+![The same pages on the Reef Tank](screenshots/reef-pages.jpg)
 
 ## Screenshots
 
@@ -67,6 +70,10 @@ On Stadium, Vegas, Googie Signs, the Frozen Lake and Code Rain the scenes are dr
 | --- | --- |
 | ![Reef Tank by day](screenshots/reef-day.jpg) | ![Reef Tank at night](screenshots/reef-night.jpg) |
 
+| Claude-Boy, green on plain glass | Claude-Boy, amber in the metal case |
+| --- | --- |
+| ![Claude-Boy](screenshots/claudeboy.jpg) | ![Claude-Boy in its metal case](screenshots/claudeboy-case.jpg) |
+
 | Aurora Borealis (Remix) | Ember Hearth (Remix) |
 | --- | --- |
 | ![Aurora Borealis](screenshots/borealis.jpg) | ![Ember Hearth](screenshots/hearth.jpg) |
@@ -79,7 +86,7 @@ The terminal in the Deck's pane on Code Rain:
 
 ![Code Rain terminal](screenshots/code-rain-terminal.png)
 
-These are the still pictures (the Reef Tank's and DECKAMP's are frames of the moving scene; the songs are made up). Where the app plays shaders, DECKAMP, the Reef Tank, Code Rain, Googie, the Frozen Lake, the Ant Farm, Cutline, Semicolony, Sea Sparkle and Vegas move. The Pâtisserie's shop, Pressed Paper, Aurora Borealis, Ember Hearth, the Sea Sparkle Remix and the bands are animated drawings.
+These are the still pictures (the Reef Tank's, DECKAMP's and the Claude-Boy's are frames of the moving scene; the songs, messages and dates in them are made up). Where the app plays shaders, DECKAMP, the Claude-Boy, the Reef Tank, Code Rain, Googie, the Frozen Lake, the Ant Farm, Cutline, Semicolony, Sea Sparkle and Vegas move. The Pâtisserie's shop, Pressed Paper, Aurora Borealis, Ember Hearth, the Sea Sparkle Remix and the bands are animated drawings.
 
 ## The Band
 
@@ -110,6 +117,10 @@ On the Ant Farm a file of ants marches along the grass, each carrying something 
 On Cutline it is a strip of the arena, with riders racing along its two lanes, each pulling a wall of light and cutting across now and then.
 
 On Aurora Borealis it is a strip of the lights over the snow, on Ember Hearth a strip of firelight, on Semicolony a strip of the specimen sheet, and on Sea Sparkle a strip of the glowing sea (or the cove's shore on the Remix), each in the colour picked.
+
+On the Claude-Boy it is a strip of the instrument's glass, in the light and frame you picked: how things stand (STANDING BY, WORKING, YOUR TURN, TROUBLE), the pulse, and a clock that counts the turn and then says how long it took.
+
+On the Reef Tank it is the floor of the tank: coral, weed, a pair of clownfish at their anemone, and passers-by, now and then a turtle. More bubbles rise while Claude works, the fish hurry when they are fed, and it is night there when it is night in the tank.
 
 On the Pâtisserie it is the bakery's conveyor belt, carrying strawberry macarons, frosted donuts, cupcakes, cake slices, éclairs, meringue kisses, cake pops and dipped strawberries between two gold rollers. It runs faster while Claude works, the service bell at its end rings when it is your turn, and sprinkles fall over it after a long job. After hours it dims under a string of little lights. `/patisserie belt off` takes it away.
 
@@ -143,7 +154,7 @@ A little Claude to the right of the message box who acts out what is going on: h
 
 ![Little Claude juggling, reading, writing, painting, asleep in a hammock, and dressed for five themes](screenshots/sidekick.png)
 
-- He has forty or so doings, picked in turn, and on Vegas, Stadium, Code Rain, the Frozen Lake and Googie Signs he wears a costume and has four more of each theme's own.
+- He has forty or so doings, picked in turn, and on Vegas, Stadium, Code Rain, the Frozen Lake, Googie Signs, the Reef Tank and the Claude-Boy he wears a costume and has four or five more of each theme's own.
 - `/sidekick off` puts him away and `/sidekick on` brings him back. `/sidekick score on` adds a small score card for the teams you added in Stadium; it is off until you ask. `/sidekick try all` shows everything he can do.
 - He works with or without the Deck. The Inbox and Stadium, where you have them, tell him about messages and scores.
 
@@ -231,6 +242,11 @@ You can also turn on auto-update for the marketplace in the plugin settings (it 
 | `/reef clock`, `day`, `dusk`, `night` | The tank's light: by the clock, or held at an hour |
 | `/reef tap on`, `off` | Whether a tap on the water feeds the fish |
 | `/reef try busy`, `wait`, `trouble`, `helpers` | Shows a mood for half a minute |
+| `/claudeboy` | Puts on the Claude-Boy. Add `off` to take it off. |
+| `/claudeboy green`, `amber`, `blue`, `white`, `red` | Picks its light |
+| `/claudeboy glass`, `case` | Plain glass, or the metal case |
+| `/claudeboy try busy`, `wait`, `trouble` | Shows a mood until your next message |
+| `/claudeboy fireworks` | Rings of light over the valley |
 | `/deckamp classic`, `sunset`, `glacier`, `ember` | Picks one of DECKAMP's own looks |
 | `/code-rain green`, `red`, `cyan`, `amber`, `violet`, `pink` | Picks the rain's colour |
 | `/code-rain calm`, `steady`, `urgent` | Picks how fast it falls |
@@ -251,7 +267,7 @@ You can also turn on auto-update for the marketplace in the plugin settings (it 
 | `/sidekick try <word>` | Shows one of his doings, such as `juggle`; `all`, `themes` or `stop` |
 | `/fireworks` | The win show for the theme that is on (where Theme Examples is installed, its `/fireworks` plays on its own themes) |
 | `/snow`, `/snow shovel` | The Band: on and off, and clears the snow |
-| `/jackpot` | Plays the DECKAMP win show |
+| `/jackpot` | Plays the win show of DECKAMP or the Claude-Boy |
 
 ## Good to know
 
@@ -262,7 +278,7 @@ You can also turn on auto-update for the marketplace in the plugin settings (it 
 - The mod adds a short instruction to Claude (if another plugin answers the prompt hook first, as some company security plugins do, Claude may not get it; everything else still works): when a piece of your work is truly finished, Claude writes a "Jackpot" line, and that starts the win show.
 - On This Day asks Wikipedia for its list once a day. It, the weather and the update check are fetched through the app itself, so no extra program (such as curl) is needed on any system.
 - The Inbox's **Open** button uses the system's own opener: `open` on macOS, `start` on Windows, `xdg-open` on Linux.
-- Setting your place (with `/deck home` or the box on the Sky or Themes page) sends the city or ZIP code you type to Open-Meteo to look up where it is; Sky then asks Open-Meteo for the weather there about every 15 minutes, and again when you press **Refresh**. For a place in the United States, and when no country is known, it also asks the National Weather Service (`api.weather.gov`) for active warnings at those coordinates. Vegas and Googie ask Open-Meteo for the weather in Las Vegas (fixed coordinates, nothing of yours).
+- Setting your place (with `/deck home` or the box on the Sky or Themes page) sends the city or ZIP code you type to Open-Meteo to look up where it is; Sky then asks Open-Meteo for the weather there about every 15 minutes, and again when you press **Refresh**. For a place in the United States, and when no country is known, it also asks the National Weather Service (`api.weather.gov`) for active warnings at those coordinates. While the Claude-Boy is on it asks for your place in the same way, for its temperature dial; with no place set it asks nothing. Vegas and Googie ask Open-Meteo for the weather in Las Vegas (fixed coordinates, nothing of yours).
 - Stadium reads ESPN's public scores feed. The feed is unofficial and can change or stop without notice. It is asked only while Stadium is on or its scoreboard is open, and the only thing sent is which game or team you follow. Stadium is not connected with ESPN, any league or any team. Sidekick reads the same feed for the teams you added in Stadium, and nothing when you have none.
 - A few small files are kept in `~/.claude/deck-cache/` on your own computer. Nothing in them is sent anywhere. Some only save asking twice when several threads are open: the song playing and the next ones (`song-*.txt`, `next-apple.txt`) and the scores (`game-feed.json`, `sidekick-scores.json`). Two are there so another app (a desktop widget, say) can show the same numbers. `usage.json` (1.22.0) is the gauge's reading: each limit's percent used and reset time, the context percent and the session's cost, written at most every 30 seconds. `needs_me.json` (Inbox 1.4.0) is the Inbox's list of what needs you: sender, subject or channel, a snippet of up to 120 characters, the link, plus counts; it is rewritten after each check. Delete the folder whenever you like; the files come back while the app is open. Those two are written with `sh`, so on Windows they are skipped and everything else works.
 - To add your own words and quotes, edit `data/words.json` and `data/quotes.json`.

@@ -971,6 +971,200 @@ const openUrl = async ($: any, url: string): Promise<void> => {
   }
 }
 
+// The pane of its own, and the same list as a page inside the Deck: on the Claude-Boy the Deck asks for `page` and paints it in
+// its own light.
+const drawInbox = async ($: any, e: any): Promise<any> => {
+  const isPage = e.component === 'page'
+  const kit = $.ui.resolve(e)
+  const { Box, Text, Button } = kit
+  // A surface without Svg (the terminal) gets the fallback text instead of the drawing.
+  const Svg = 'Svg' in kit ? kit.Svg : undefined
+  const pic = (source: string, alt: string, width: number, height: number, fallback: string) =>
+    Svg !== undefined ? <Svg source={source} alt={alt} width={width} height={height} /> : fallback === '' ? null : <Text weight="bold">{fallback}</Text>
+  const all = await read($, items)
+  const s = await read($, status)
+  const sl = await read($, slackStatus)
+  const isAll = await read($, showAll)
+  const isCompact = await read($, compact)
+  const opened = await read($, openCard)
+  const open = await read($, reading)
+  const working = await read($, busy)
+  const nowMs = await $.clock.now()
+  const need = all.filter(i => ATTENTION.includes(i.label)).length
+
+  const pill = (item: InboxItem) => (
+    <Text size="caption" weight="semibold" color="inverseText" backgroundColor={PILL[item.label]}>
+      {` ${LABEL_TEXT[item.label]} `}
+    </Text>
+  )
+
+  const actions = (item: InboxItem) => {
+    const isBusy = working.includes(item.id)
+    const isSlack = item.source === 'slack'
+
+    return (
+      <Box flexDirection="row" gap={1} flexWrap="wrap" alignItems="center">
+        <Button key={`ask-${item.id}`} label="Ask Claude" variant="primary" onPress={() => void askClaude($, item).catch(() => {})} />
+        <Button key={`more-${item.id}`} label={open?.id === item.id ? 'Less' : 'More'} onPress={() => toggleReading($, item)} />
+        {isSlack ? (
+          // Slack cannot be marked read from here: Done hides it until someone writes again.
+          <Button key={`mute-${item.id}`} label="Done" onPress={() => act($, item, 'mute')} />
+        ) : (
+          [
+            <Button key={`arc-${item.id}`} label={isBusy ? '…' : 'Archive'} onPress={() => act($, item, 'archive')} />,
+            <Button key={`read-${item.id}`} label="Read" onPress={() => act($, item, 'read')} />,
+            <Button key={`mute-${item.id}`} label="Hide" dimColor onPress={() => act($, item, 'mute')} />,
+          ]
+        )}
+        {ATTENTION.includes(item.label) ? (
+          <Button key={`quiet-${item.id}`} label="Not me" dimColor onPress={() => teach($, item, false)} />
+        ) : (
+          <Button key={`loud-${item.id}`} label="Needs me" dimColor onPress={() => teach($, item, true)} />
+        )}
+        {/* A Link drew inert in the pane, so Open is a button that hands the address to the system's opener. */}
+        {item.url.startsWith('https://mail.google.com/') || /^https:\/\/[a-z0-9.-]+\.slack\.com\//.test(item.url) ? (
+          <Button key={`open-${item.id}`} label="Open" onPress={() => void openUrl($, item.url)} />
+        ) : null}
+      </Box>
+    )
+  }
+
+  // The open conversation, inside its card: one block per message, oldest first.
+  const conversation = (item: InboxItem) => {
+    if (open?.id !== item.id) return null
+    if (open.isLoading) return <Text size="caption" dimColor>Reading…</Text>
+    if (open.error !== undefined) return <Text color="error">{`Could not read it: ${short(open.error, 160)}`}</Text>
+
+    return (
+      <Box flexDirection="column" gap={1} paddingY={1} flexShrink={0}>
+        {open.messages.map((m, n) => (
+          <Box key={`msg-${item.id}-${n}`} flexDirection="column" flexShrink={0} paddingLeft={1}>
+            <Text size="caption" weight="semibold" color={TINT[item.source ?? 'gmail']}>
+              {m.from}
+              {m.date !== '' && !Number.isNaN(Date.parse(m.date)) ? ` · ${age(m.date, nowMs)} ago` : ''}
+            </Text>
+            <Text>{m.text}</Text>
+          </Box>
+        ))}
+      </Box>
+    )
+  }
+
+  const card = (item: InboxItem) => {
+    const source = item.source ?? 'gmail'
+    const isNeeded = ATTENTION.includes(item.label)
+    const meta = `${item.addressed === 'cc' ? 'cc · ' : ''}${age(item.date, nowMs)}${item.count > 1 ? ` · ${item.count}` : ''}`
+    const avatar = (size: number) => pic(avatarSvg(item.from, item.fromEmail || item.from, size), item.from, size, size, '')
+
+    if (isCompact) {
+      const isOpen = opened === item.id
+
+      return (
+        <Box key={`card-${item.id}`} flexDirection="column" borderStyle="round" borderColor={TINT[source]} paddingX={1} {...(isPage ? { paddingY: 0.5 } : {})} flexShrink={0} {...(isNeeded ? { backgroundColor: waitWash(item.date, nowMs) } : {})}>
+          <Box flexDirection="row" gap={1} alignItems="center">
+            {avatar(20)}
+            <Text weight="semibold">{short(item.from, 18)}</Text>
+            <Box flexGrow={1} flexShrink={1}>
+              <Button key={`row-${item.id}`} plain label={short(source === 'slack' ? item.snippet : item.subject, 60)} onPress={() => void update($, openCard, v => (v === item.id ? '' : item.id))} />
+            </Box>
+            {pill(item)}
+            <Text size="caption" dimColor>
+              {age(item.date, nowMs)}
+            </Text>
+          </Box>
+          {isOpen ? conversation(item) : null}
+          {isOpen ? actions(item) : null}
+        </Box>
+      )
+    }
+
+    return (
+      <Box key={`card-${item.id}`} flexDirection="row" borderStyle="round" borderColor={TINT[source]} paddingX={1} {...(isPage ? { paddingY: 0.75 } : {})} gap={1} flexShrink={0} {...(isNeeded ? { backgroundColor: waitWash(item.date, nowMs) } : {})}>
+        {avatar(28)}
+        <Box flexDirection="column" gap={0} flexGrow={1} flexShrink={1}>
+          <Box flexDirection="row" justifyContent="space-between" gap={1} alignItems="center">
+            <Text weight="bold">{short(item.from, 40)}</Text>
+            <Box flexDirection="row" gap={1} alignItems="center">
+              {pill(item)}
+              <Text size="caption" dimColor>
+                {meta}
+              </Text>
+            </Box>
+          </Box>
+          <Text>{short(item.subject, 110)}</Text>
+          {open?.id === item.id ? null : (
+            <Text size="caption" dimColor>
+              {short(item.snippet, 220)}
+            </Text>
+          )}
+          {conversation(item)}
+          {actions(item)}
+        </Box>
+      </Box>
+    )
+  }
+
+  // Email and Slack each get their own section.
+  const section = (source: 'gmail' | 'slack', title: string) => {
+    const mine = all.filter(i => (i.source ?? 'gmail') === source)
+    const needing = mine.filter(i => ATTENTION.includes(i.label))
+    const list = isAll ? mine : needing
+    const err = source === 'slack' ? sl.error : s.error
+
+    return (
+      <Box key={`sec-${source}`} flexDirection="column" gap={1} flexShrink={0}>
+        <Box flexDirection="row" justifyContent="space-between" alignItems="center" gap={1}>
+          <Box flexDirection="row" gap={1} alignItems="center">
+            {pic(ICON[source], title, source === 'gmail' ? 20 : 18, source === 'gmail' ? 16 : 18, source === 'gmail' ? '✉' : '#')}
+            <Text weight="bold" color={TINT[source]}>
+              {title}
+            </Text>
+            {needing.length > 0 ? pic(badgeSvg(needing.length, HEX[source]), `${needing.length} need you`, needing.length > 9 ? 38 : 30, 30, `(${needing.length})`) : null}
+          </Box>
+          <Box flexDirection="row" gap={1} alignItems="center">
+            <Text size="caption" dimColor>
+              {mine.length > needing.length ? `${mine.length - needing.length} other` : ''}
+            </Text>
+            {source === 'slack' && mine.length > 0 ? <Button key="slack-clear" label="Clear all" dimColor onPress={() => clearSlack($)} /> : null}
+          </Box>
+        </Box>
+        {err === undefined ? null : <Text color="error">{err}</Text>}
+        {list.length === 0 ? (
+          <Box flexDirection="column" alignItems="center" flexShrink={0}>
+            {pic(restingSvg(HEX[source]), 'Nothing needs you', 120, 58, '')}
+            <Text size="caption" dimColor>
+              Nothing needs you here
+            </Text>
+          </Box>
+        ) : (
+          list.map(card)
+        )}
+      </Box>
+    )
+  }
+
+  return (
+    <Box flexDirection="column" gap={1} padding={isPage ? 0 : 1}>
+      <Box flexDirection="row" justifyContent="space-between" alignItems="center" gap={1} flexWrap="wrap">
+        <Text weight="bold">{need === 0 ? 'Nothing needs you' : `${need} need${need === 1 ? 's' : ''} you`}</Text>
+        <Box flexDirection="row" gap={1} alignItems="center">
+          <Text size="caption" dimColor>
+            {s.isChecking || sl.isChecking ? 'checking…' : s.checkedAt === 0 ? 'not checked yet' : `checked ${age(new Date(s.checkedAt).toISOString(), nowMs)} ago`}
+          </Text>
+          <Button key="refresh" label="Refresh" onPress={() => pollAll($, false, true)} />
+        </Box>
+      </Box>
+      {/* The view switches sit at the top. */}
+      <Box flexDirection="row" gap={1} alignItems="center" flexWrap="wrap">
+        <Button key="toggle" label={isAll ? 'Only what needs me' : `Show all (${all.length - need} more)`} variant={isAll ? 'primary' : 'secondary'} onPress={() => void update($, showAll, v => !v)} />
+        <Button key="compact" label={isCompact ? 'Full cards' : 'Compact'} onPress={() => void update($, compact, v => !v)} />
+      </Box>
+      {section('gmail', 'Email')}
+      {section('slack', 'Slack')}
+    </Box>
+  )
+}
+
 export const register: Register = on => {
   on('session.start', async ($, e, next) => {
     const started = await next(e)
@@ -1012,194 +1206,7 @@ export const register: Register = on => {
     return { text: errors.length > 0 ? `Inbox: ${errors.join(' · ')}` : `Inbox: ${need} need you${all.length > need ? `, ${all.length - need} others unread` : ''}.` }
   })
 
-  on('ui.render', { component: 'Pane', requestId: PANE }, async ($, e) => {
-    const kit = $.ui.resolve(e)
-    const { Box, Text, Button } = kit
-    // A surface without Svg (the terminal) gets the fallback text instead of the drawing.
-    const Svg = 'Svg' in kit ? kit.Svg : undefined
-    const pic = (source: string, alt: string, width: number, height: number, fallback: string) =>
-      Svg !== undefined ? <Svg source={source} alt={alt} width={width} height={height} /> : fallback === '' ? null : <Text weight="bold">{fallback}</Text>
-    const all = await read($, items)
-    const s = await read($, status)
-    const sl = await read($, slackStatus)
-    const isAll = await read($, showAll)
-    const isCompact = await read($, compact)
-    const opened = await read($, openCard)
-    const open = await read($, reading)
-    const working = await read($, busy)
-    const nowMs = await $.clock.now()
-    const need = all.filter(i => ATTENTION.includes(i.label)).length
-
-    const pill = (item: InboxItem) => (
-      <Text size="caption" weight="semibold" color="inverseText" backgroundColor={PILL[item.label]}>
-        {` ${LABEL_TEXT[item.label]} `}
-      </Text>
-    )
-
-    const actions = (item: InboxItem) => {
-      const isBusy = working.includes(item.id)
-      const isSlack = item.source === 'slack'
-
-      return (
-        <Box flexDirection="row" gap={1} flexWrap="wrap" alignItems="center">
-          <Button key={`ask-${item.id}`} label="Ask Claude" variant="primary" onPress={() => void askClaude($, item).catch(() => {})} />
-          <Button key={`more-${item.id}`} label={open?.id === item.id ? 'Less' : 'More'} onPress={() => toggleReading($, item)} />
-          {isSlack ? (
-            // Slack cannot be marked read from here: Done hides it until someone writes again.
-            <Button key={`mute-${item.id}`} label="Done" onPress={() => act($, item, 'mute')} />
-          ) : (
-            [
-              <Button key={`arc-${item.id}`} label={isBusy ? '…' : 'Archive'} onPress={() => act($, item, 'archive')} />,
-              <Button key={`read-${item.id}`} label="Read" onPress={() => act($, item, 'read')} />,
-              <Button key={`mute-${item.id}`} label="Hide" dimColor onPress={() => act($, item, 'mute')} />,
-            ]
-          )}
-          {ATTENTION.includes(item.label) ? (
-            <Button key={`quiet-${item.id}`} label="Not me" dimColor onPress={() => teach($, item, false)} />
-          ) : (
-            <Button key={`loud-${item.id}`} label="Needs me" dimColor onPress={() => teach($, item, true)} />
-          )}
-          {/* A Link drew inert in the pane, so Open is a button that hands the address to the system's opener. */}
-          {item.url.startsWith('https://mail.google.com/') || /^https:\/\/[a-z0-9.-]+\.slack\.com\//.test(item.url) ? (
-            <Button key={`open-${item.id}`} label="Open" onPress={() => void openUrl($, item.url)} />
-          ) : null}
-        </Box>
-      )
-    }
-
-    // The open conversation, inside its card: one block per message, oldest first.
-    const conversation = (item: InboxItem) => {
-      if (open?.id !== item.id) return null
-      if (open.isLoading) return <Text size="caption" dimColor>Reading…</Text>
-      if (open.error !== undefined) return <Text color="error">{`Could not read it: ${short(open.error, 160)}`}</Text>
-
-      return (
-        <Box flexDirection="column" gap={1} paddingY={1} flexShrink={0}>
-          {open.messages.map((m, n) => (
-            <Box key={`msg-${item.id}-${n}`} flexDirection="column" flexShrink={0} paddingLeft={1}>
-              <Text size="caption" weight="semibold" color={TINT[item.source ?? 'gmail']}>
-                {m.from}
-                {m.date !== '' && !Number.isNaN(Date.parse(m.date)) ? ` · ${age(m.date, nowMs)} ago` : ''}
-              </Text>
-              <Text>{m.text}</Text>
-            </Box>
-          ))}
-        </Box>
-      )
-    }
-
-    const card = (item: InboxItem) => {
-      const source = item.source ?? 'gmail'
-      const isNeeded = ATTENTION.includes(item.label)
-      const meta = `${item.addressed === 'cc' ? 'cc · ' : ''}${age(item.date, nowMs)}${item.count > 1 ? ` · ${item.count}` : ''}`
-      const avatar = (size: number) => pic(avatarSvg(item.from, item.fromEmail || item.from, size), item.from, size, size, '')
-
-      if (isCompact) {
-        const isOpen = opened === item.id
-
-        return (
-          <Box key={`card-${item.id}`} flexDirection="column" borderStyle="round" borderColor={TINT[source]} paddingX={1} flexShrink={0} {...(isNeeded ? { backgroundColor: waitWash(item.date, nowMs) } : {})}>
-            <Box flexDirection="row" gap={1} alignItems="center">
-              {avatar(20)}
-              <Text weight="semibold">{short(item.from, 18)}</Text>
-              <Box flexGrow={1} flexShrink={1}>
-                <Button key={`row-${item.id}`} plain label={short(source === 'slack' ? item.snippet : item.subject, 60)} onPress={() => void update($, openCard, v => (v === item.id ? '' : item.id))} />
-              </Box>
-              {pill(item)}
-              <Text size="caption" dimColor>
-                {age(item.date, nowMs)}
-              </Text>
-            </Box>
-            {isOpen ? conversation(item) : null}
-            {isOpen ? actions(item) : null}
-          </Box>
-        )
-      }
-
-      return (
-        <Box key={`card-${item.id}`} flexDirection="row" borderStyle="round" borderColor={TINT[source]} paddingX={1} gap={1} flexShrink={0} {...(isNeeded ? { backgroundColor: waitWash(item.date, nowMs) } : {})}>
-          {avatar(28)}
-          <Box flexDirection="column" gap={0} flexGrow={1} flexShrink={1}>
-            <Box flexDirection="row" justifyContent="space-between" gap={1} alignItems="center">
-              <Text weight="bold">{short(item.from, 40)}</Text>
-              <Box flexDirection="row" gap={1} alignItems="center">
-                {pill(item)}
-                <Text size="caption" dimColor>
-                  {meta}
-                </Text>
-              </Box>
-            </Box>
-            <Text>{short(item.subject, 110)}</Text>
-            {open?.id === item.id ? null : (
-              <Text size="caption" dimColor>
-                {short(item.snippet, 220)}
-              </Text>
-            )}
-            {conversation(item)}
-            {actions(item)}
-          </Box>
-        </Box>
-      )
-    }
-
-    // Email and Slack each get their own section.
-    const section = (source: 'gmail' | 'slack', title: string) => {
-      const mine = all.filter(i => (i.source ?? 'gmail') === source)
-      const needing = mine.filter(i => ATTENTION.includes(i.label))
-      const list = isAll ? mine : needing
-      const err = source === 'slack' ? sl.error : s.error
-
-      return (
-        <Box key={`sec-${source}`} flexDirection="column" gap={1} flexShrink={0}>
-          <Box flexDirection="row" justifyContent="space-between" alignItems="center" gap={1}>
-            <Box flexDirection="row" gap={1} alignItems="center">
-              {pic(ICON[source], title, source === 'gmail' ? 20 : 18, source === 'gmail' ? 16 : 18, source === 'gmail' ? '✉' : '#')}
-              <Text weight="bold" color={TINT[source]}>
-                {title}
-              </Text>
-              {needing.length > 0 ? pic(badgeSvg(needing.length, HEX[source]), `${needing.length} need you`, needing.length > 9 ? 38 : 30, 30, `(${needing.length})`) : null}
-            </Box>
-            <Box flexDirection="row" gap={1} alignItems="center">
-              <Text size="caption" dimColor>
-                {mine.length > needing.length ? `${mine.length - needing.length} other` : ''}
-              </Text>
-              {source === 'slack' && mine.length > 0 ? <Button key="slack-clear" label="Clear all" dimColor onPress={() => clearSlack($)} /> : null}
-            </Box>
-          </Box>
-          {err === undefined ? null : <Text color="error">{err}</Text>}
-          {list.length === 0 ? (
-            <Box flexDirection="column" alignItems="center" flexShrink={0}>
-              {pic(restingSvg(HEX[source]), 'Nothing needs you', 120, 58, '')}
-              <Text size="caption" dimColor>
-                Nothing needs you here
-              </Text>
-            </Box>
-          ) : (
-            list.map(card)
-          )}
-        </Box>
-      )
-    }
-
-    return (
-      <Box flexDirection="column" gap={1} padding={1}>
-        <Box flexDirection="row" justifyContent="space-between" alignItems="center" gap={1} flexWrap="wrap">
-          <Text weight="bold">{need === 0 ? 'Nothing needs you' : `${need} need${need === 1 ? 's' : ''} you`}</Text>
-          <Box flexDirection="row" gap={1} alignItems="center">
-            <Text size="caption" dimColor>
-              {s.isChecking || sl.isChecking ? 'checking…' : s.checkedAt === 0 ? 'not checked yet' : `checked ${age(new Date(s.checkedAt).toISOString(), nowMs)} ago`}
-            </Text>
-            <Button key="refresh" label="Refresh" onPress={() => pollAll($, false, true)} />
-          </Box>
-        </Box>
-        {/* The view switches sit at the top. */}
-        <Box flexDirection="row" gap={1} alignItems="center" flexWrap="wrap">
-          <Button key="toggle" label={isAll ? 'Only what needs me' : `Show all (${all.length - need} more)`} variant={isAll ? 'primary' : 'secondary'} onPress={() => void update($, showAll, v => !v)} />
-          <Button key="compact" label={isCompact ? 'Full cards' : 'Compact'} onPress={() => void update($, compact, v => !v)} />
-        </Box>
-        {section('gmail', 'Email')}
-        {section('slack', 'Slack')}
-      </Box>
-    )
-  })
+  on('ui.render', { component: 'Pane', requestId: PANE }, drawInbox)
+  // the same list as a page of the Deck, on the theme that asks for it
+  on('ui.render', { plugin: 'inbox', component: 'page' } as never, drawInbox as never)
 }

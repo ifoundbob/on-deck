@@ -187,7 +187,7 @@ test('one file serves every thread, and a feed that does not answer is left alon
 
 // ---- his moods
 const ACTIVITIES: readonly Activity[] = ['idle', 'done', 'sleep', 'wave', 'cheer', 'crew', 'read', 'write', 'run', 'search', 'talk', 'paint', 'think']
-const SCENES = ['', 'reef', 'vegas', 'stadium', 'stadium-hoops', 'stadium-rink', 'stadium-pitch', 'stadium-rugby', 'code-rain', 'frozen', 'googie']
+const SCENES = ['', 'reef', 'vegas', 'stadium', 'stadium-hoops', 'stadium-rink', 'stadium-pitch', 'stadium-rugby', 'code-rain', 'frozen', 'googie', 'claudeboy']
 
 test('there are enough of each: four for idle, done, sleep and wave, two for a cheer and for each kind of work', () => {
   const few = ACTIVITIES.filter(a => poolOf(a, '').length < (!['idle', 'done', 'sleep', 'wave'].includes(a) ? 2 : 4))
@@ -205,7 +205,7 @@ test('every picture on every theme stays inside, in six frames at most and 70 pi
     if (act.frames.length > 6 || act.frames.length < 2 || act.hold < 2) wrong.push(`${word}: ${act.frames.length} frames, hold ${act.hold}`)
     act.frames.forEach((frame, i) => {
       if (frame.length > 70 || frame.length < 10) wrong.push(`${word} ${scene} ${i}: ${frame.length} pieces`)
-      for (const [x, y, w, h, color] of frame) if (!(x >= -0.01 && y >= -0.51 && w > 0 && h > 0 && x + w <= SIZE.w + 0.01 && y + h <= SIZE.h + 0.01 && /^#[0-9a-f]{6}$/i.test(color))) wrong.push(`${word} ${scene} ${i}: ${[x, y, w, h, color].join(' ')}`)
+      for (const [x, y, w, h, color] of frame) if (!(x >= -0.01 && y >= -0.51 && w > 0 && h > 0 && x + w <= SIZE.w + 0.01 && y + h <= SIZE.h + 0.01 && /^#([0-9a-f]{6}|[0-9a-f]{8})$/i.test(color))) wrong.push(`${word} ${scene} ${i}: ${[x, y, w, h, color].join(' ')}`)
     })
   }
   expect(wrong.slice(0, 5).join(' | ')).toBe('')
@@ -279,11 +279,11 @@ test('while helpers run he is with them, unless he has something else in hand', 
 })
 
 test('the theme is read off the name of its scene', () => {
-  expect(['vegas', 'stadium', 'stadium-rink', 'code-rain', 'frozen', 'googie', 'reef', 'paper', ''].map(themeOf).join()).toBe('vegas,stadium,stadium,rain,frozen,googie,,,')
+  expect(['vegas', 'stadium', 'stadium-rink', 'code-rain', 'frozen', 'googie', 'reef', 'paper', ''].map(themeOf).join()).toBe('vegas,stadium,stadium,rain,frozen,googie,reef,,')
   expect([inkOf('code-rain', 'cyan'), inkOf('code-rain', 'red'), inkOf('code-rain', 'nonsense')].join()).toBe('#33d9ff,#ff4b4b,#1aff6a')
 })
 
-for (const [theme, scene] of [['vegas', 'vegas'], ['stadium', 'stadium'], ['rain', 'code-rain'], ['frozen', 'frozen'], ['googie', 'googie']] as const)
+for (const [theme, scene] of [['vegas', 'vegas'], ['stadium', 'stadium'], ['rain', 'code-rain'], ['frozen', 'frozen'], ['googie', 'googie'], ['reef', 'reef']] as const)
   test(`${theme}: a costume on what he always does, three doings or more of his own, one of them for a finished turn`, async ($, on) => {
     const colorsOf = (word: string, at: string): string[] => pictureOf(word, { scene: at }).frames.flat().map(p => p[4])
     const worn = [...dressOf(theme).hat, ...dressOf(theme).face, ...dressOf(theme).chest].map(p => p[4])
@@ -291,7 +291,7 @@ for (const [theme, scene] of [['vegas', 'vegas'], ['stadium', 'stadium'], ['rain
     // the hat or the shades in idle, and something of the theme even where a doing brings its own hat
     expect(worn.filter(c => !colorsOf('idle', scene).includes(c)).join()).toBe('')
     expect(colorsOf('work', scene).some(c => worn.includes(c) && !colorsOf('work', '').includes(c))).toBe(true)
-    expect(JSON.stringify(pictureOf('idle', { scene: 'reef' }))).toBe(JSON.stringify(pictureOf('idle')))
+    expect(JSON.stringify(pictureOf('idle', { scene: 'antfarm' }))).toBe(JSON.stringify(pictureOf('idle')))
     const own = themed(theme)
     expect(own.length >= 3 && poolOf('idle', theme).some(w => own.includes(w)) && poolOf('done', theme).some(w => own.includes(w))).toBe(true)
     expect(ACTIVITIES.filter(a => poolOf(a, '').some(w => own.includes(w))).join()).toBe('')
@@ -304,7 +304,7 @@ for (const [theme, scene] of [['vegas', 'vegas'], ['stadium', 'stadium'], ['rain
     delete state.themeNow
     state.scene = scene
     expect(await draw()).toBe(drawn)
-    state.scene = 'reef'
+    state.scene = 'antfarm'
     const plain = await draw()
     expect(poolOf('idle', '').some(id => plain === `claude-${id}-0`)).toBe(true)
   })

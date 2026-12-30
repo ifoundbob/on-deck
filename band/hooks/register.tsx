@@ -11,6 +11,8 @@ import { roadside } from './roadside'
 import { isBandInk, rainBand } from './rainband'
 import { ampBand, isBandSkin, wornInks } from './ampband'
 import { antBand } from './antband'
+import { boyBand, isBoyInk } from './boyband'
+import { reefBand } from './reefband'
 import { cutBand } from './cutband'
 import { BAND_WIDE, pastryBand } from './pastryband'
 import { INKS, paperBand } from './paperband'
@@ -132,6 +134,35 @@ const paperMood = async ($: any): Promise<Parameters<typeof paperBand>[0] | unde
 }
 // Snow falls, and drifts on the message box, on the Frozen Lake alone: every other theme keeps the
 // row above the message box to its own band, or leaves it empty.
+// On the Claude-Boy the band is a strip of the instrument's own glass with the backdrop's pulse on it: how things stand on the
+// left, a clock for the turn on the right, in the light and the frame the Deck keeps.
+const isBoy = (now: string): boolean => now === 'claudeboy'
+const boyPrefs = atom({ plugin: 'on-deck', key: 'boyPrefs' } as const, { color: 'green', style: 'glass' })
+const boyTrouble = atom({ plugin: 'on-deck', key: 'pastryTrouble' } as const, 0)
+// When the turn began and how long the last one took, in milliseconds; written on the Claude-Boy alone, which alone reads them.
+const since = atom({ plugin: 'on-deck-band', key: 'since' } as const, 0)
+const took = atom({ plugin: 'on-deck-band', key: 'took' } as const, 0)
+const boyStrip = async ($: any) => {
+  const prefs: { color?: unknown; style?: unknown } | undefined = await read($, boyPrefs)
+  const isUp = (value: unknown): boolean => typeof value === 'number' && value > 0
+  const won = (await read($, jackpot))?.what ?? ((await isWinning($)) ? '' : null)
+  return boyBand(Date.now(), isBoyInk(prefs?.color) ? prefs.color : 'green', prefs?.style === 'case' ? 'case' : 'glass', {
+    isWorking: isUp(await read($, busy)), isWaiting: isUp(await read($, pastryWait)), isTrouble: isUp(await read($, boyTrouble)), won, since: await read($, since), took: await read($, took),
+  })
+}
+// On the Reef Tank the band is the floor of the tank, and does what the living tank behind the chat does: more bubbles while
+// Claude works, the fish hurry when they are fed, and the light is the one the Deck keeps.
+const isReef = (now: string): boolean => now === 'reef'
+const REEF_FED_MS = 12_000
+const reefPrefs = atom({ plugin: 'on-deck', key: 'reefPrefs' } as const, { light: 'clock' })
+const reefFed = atom({ plugin: 'on-deck', key: 'reefFed' } as const, 0)
+const reefStrip = async ($: any) => {
+  const light = ((await read($, reefPrefs)) as { light?: unknown } | undefined)?.light
+  const [fed, work, now] = [await read($, reefFed), await read($, busy), new Date()]
+  const hour = light === 'day' ? 12 : light === 'dusk' ? 17.8 : light === 'night' ? 22 : now.getHours() + now.getMinutes() / 60
+
+  return reefBand(now.getTime(), { isBusy: typeof work === 'number' && work > 0, isFeeding: typeof fed === 'number' && fed > 0 && now.getTime() - fed < REEF_FED_MS, isNight: hour < 6.6 || hour > 18.4 })
+}
 const isFrozen = (now: string): boolean => now === 'frozen'
 // The scene the backdrop last drew, for a session where the theme was set before this mod (re)loaded and no
 // theme.set has come since. Only a note for the band to read: a drawing may not write state.
@@ -181,8 +212,19 @@ export const register: Register = on => {
     return { text: now ? 'Let it snow.' : 'The snow has stopped. /snow brings it back.' }
   })
 
+  on('turn.start', async ($, e, next) => {
+    if (e.agentId === undefined && isBoy(await sceneNow($))) await update($, since, () => Date.now())
+
+    return next(e)
+  })
+
   on('turn.complete', async ($, e, next) => {
     const done = await next(e)
+    const began = e.agentId === undefined ? await read($, since) : 0
+    if (began > 0) {
+      await update($, took, () => Math.max(0, Date.now() - began))
+      await update($, since, () => 0)
+    }
     if (e.agentId === undefined && (await read($, depth)) < DEEPEST) await update($, depth, deep => Math.min(DEEPEST, deep + 1))
     // A theme set before this mod (re)loaded is only known from the backdrop's drawing: note it here, where a write may happen.
     if (drawnScene !== '' && (await read($, scene)) === '') await update($, scene, () => drawnScene)
@@ -243,7 +285,7 @@ export const register: Register = on => {
         </Box>
       )
     }
-    const vegas = isRemix(now) ? await remixBand($, now) : isCutline(now) ? cutBand(Date.now(), await isWinning($)) : isFarm(now) ? antBand(Date.now(), await farmLight($), await isWinning($))
+    const vegas = isBoy(now) ? await boyStrip($) : isReef(now) ? await reefStrip($) : isRemix(now) ? await remixBand($, now) : isCutline(now) ? cutBand(Date.now(), await isWinning($)) : isFarm(now) ? antBand(Date.now(), await farmLight($), await isWinning($))
       : isVegas(now) ? vegasBand(Date.now(), (await vegasHeld($)) ?? vegasHour())
       : isRain(now) ? rainBand(await read($, depth), await rainInk($, now), Date.now())
       : isAmp(now) ? await (async () => {

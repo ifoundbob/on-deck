@@ -439,7 +439,7 @@ test('the Reef Tank goes on, answers the session, keeps its light, and has its o
   state.paneKind = 'tank'
   const pane = await $.ui.mount(PANE)
   const art = (await pane.findAll({ type: 'Svg' })).map(one => String(one.props.source)).join('')
-  expect(art.includes('reef.svg') && art.includes('reef-head.svg') && art.includes('in the tank')).toBe(true)
+  expect(art.includes('reef.svg') && art.includes('REEF TANK') && art.includes('in the tank')).toBe(true)
   await pane.press({ key: 'tank-light' })
   await pane.unmount()
   expect((state.reefPrefs as { light: string }).light).toBe('clock')

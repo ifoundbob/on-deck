@@ -9,7 +9,8 @@ import { COLONY_PAPERS, colonyStill } from './colony'
 import { EMBER_PAINTS, emberSoft } from './ember'
 import { SPARKLE_INKS, sparkleStill } from './sparkle'
 import { CUTLINE_LOOP } from './cutline'
-import { ANTFARM_COLORS, AURORA_ORIGINAL_COLORS, CUTLINE_COLORS, EMBER_ORIGINAL_COLORS, SEMI_PAPER_ORIGINAL_COLORS, SPARKLE_ORIGINAL_COLORS, DECKAMP_COLORS, CODE_RAIN_COLORS, FROZEN_COLORS, PATISSERIE_COLORS, REEF_COLORS, VEGAS_COLORS } from './colors'
+import { PHOSPHORS, phosphorScene } from './claudeboy'
+import { CLAUDEBOY_COLORS, ANTFARM_COLORS, AURORA_ORIGINAL_COLORS, CUTLINE_COLORS, EMBER_ORIGINAL_COLORS, SEMI_PAPER_ORIGINAL_COLORS, SPARKLE_ORIGINAL_COLORS, DECKAMP_COLORS, CODE_RAIN_COLORS, FROZEN_COLORS, PATISSERIE_COLORS, REEF_COLORS, VEGAS_COLORS } from './colors'
 import { FROZEN_NIGHTCLOSED, FROZEN_NIGHTOPEN } from './frozen/still'
 import { googieScene } from './googie'
 import type { Layout } from './neon'
@@ -28,7 +29,7 @@ export const RULE = {
     'Use it once for each piece of work. Leave it out for answers, plans, small fixes, partial steps, and anything unchecked or waiting on them.',
 } as const
 
-export type Name = 'reef' | 'deckamp' | 'googie' | 'code-rain' | 'vegas' | 'frozen' | 'antfarm' | 'cutline' | 'patisserie' | 'paper' | 'borealis' | 'hearth' | 'semi' | 'sparkle'
+export type Name = 'claudeboy' | 'reef' | 'deckamp' | 'googie' | 'code-rain' | 'vegas' | 'frozen' | 'antfarm' | 'cutline' | 'patisserie' | 'paper' | 'borealis' | 'hearth' | 'semi' | 'sparkle'
 type Look = { command: string; title: string; alt: string; sources: Record<Layout, string>; theme: ThemeSetArgs }
 
 const CODE = codeRainScene()
@@ -77,6 +78,11 @@ export const LOOKS: Record<Name, Look> = {
     command: 'antfarm', title: 'Ant Farm', alt: 'A glass ant farm in a wooden frame: a farmyard on the grass above, bands of sand and soil below, with tunnels the colony digs as it works',
     sources: { edges: FARM, gaps: FARM },
     theme: { ...dark('antfarm', '#140d08', 0.5), colors: ANTFARM_COLORS },
+  },
+  claudeboy: {
+    command: 'claudeboy', title: 'Claude-Boy', alt: 'The screen of an old wrist instrument: a valley in thin glowing contour lines, a pulse running across it, the hour on the left and the temperature outside on the right',
+    sources: { edges: phosphorScene('green', 'glass'), gaps: phosphorScene('green', 'glass') },
+    theme: { ...dark('claudeboy', PHOSPHORS.green.ground, 0.6), colors: CLAUDEBOY_COLORS.green },
   },
   reef: {
     command: 'reef', title: 'Reef Tank', alt: 'A saltwater reef tank: coral and sponges on two rock reefs, with a school of chromis, a pair of clownfish, a yellow tang and a blue one',

@@ -120,6 +120,9 @@ const food: Buffer = buffer({ size: [19, 1], float: 32, filter: 'nearest' }, p =
     const mouth = vec2(s.x + b.x * lengthOf(j) * 0.42, s.y)
     taken = max(taken, step(length(vec2(mouth - pos)), 13) * step(0.5, shown))
   }
+  // or Claude has it, at his dome
+  const claudeAt = diver.at(vec2(0, 0))
+  taken = max(taken, step(length(vec2(pos.x - claudeAt.x, pos.y - claudeAt.y + 4)), 25))
   if (taken > 0.5 || age > 40 || first) {
     there = 0
   }
@@ -323,6 +326,144 @@ const fish: Buffer = buffer({ size: [30, 3], float: 32, filter: 'nearest' }, p =
     vel = vec2(0, 0)
   }
   return p.cell.y < 0.5 ? vec4(pos, vel) : p.cell.y < 1.5 ? vec4(face, beat, near, bite) : vec4(shown, v, hungry, 0)
+})
+
+// ---- Tiny Claude ----
+// He dives here too, in the clear dome and white suit he wears on the Deck, and he has a mind of his own as
+// the fish have. Row 0: x, y and speed. Row 1: how far he leans, his kick, how near the glass he is, and how pleased.
+// Row 2: which way he looks (-1 to 1), how high his arms are, how settled he is, and how much of a flake he is after.
+// All his own measures are the Deck's: a grid of 28 to a side, his middle at (14, 11).
+const ONE = 3.3
+// His rounds, about a minute and a half: where, on which side, which way he looks, and whether he sits. He keeps to the
+// open strip of that side however wide the window is.
+const ROUNDS = table([
+  [462, 790, 0, 0.2], [462, 790, 0, 0.2], [446, 610, 0, -1], [486, 470, 0, 1],
+  [1330, 450, 1, 1], [1350, 648, 1, -1], [1350, 648, 1, -1], [1392, 742, 1, 1], [1346, 560, 1, -1],
+])
+const diver: Buffer = buffer({ size: [3, 1], float: 32, filter: 'nearest' }, p => {
+  const s0 = diver.at(vec2(0, 0))
+  const s1 = diver.at(vec2(1, 0))
+  const s2 = diver.at(vec2(2, 0))
+  let pos = vec2(s0.x, s0.y)
+  let vel = vec2(s0.z, s0.w)
+  let lean = s1.x
+  let kick = s1.y
+  let near = s1.z
+  let glad = s1.w
+  let look = s2.x
+  let arms = s2.y
+  let sits = s2.z
+  const t = time + 4
+  const inTrouble = step(0.5, knobs.trouble)
+  const step1 = min(dt, 0.05)
+
+  const n = mod(floor(t / 10), ROUNDS.length)
+  const stop = ROUNDS.at(n)
+  const L0 = stripL()
+  const R0 = stripR()
+  let goal = vec2(stop.z < 0.5 ? clamp(stop.x, max(L0 - 90, leftEdge() + 60), L0 + 40) : clamp(stop.x, R0 - 40, min(R0 + 120, rightEdge() - 60)), stop.y)
+  let want = 62 * mix(1, 0.75, 1 - sunUp())
+  let toLook = stop.w
+  let toSit = step(stop.w, 0.5) * step(0, stop.w)
+  let room = 34
+  // he hangs in the water and is never quite still, but on the ledge he sits
+  goal = vec2(goal + vec2(sin(t * 0.5) * 9, cos(t * 0.7) * 7) * (1 - toSit))
+  // a long way over: he puts his back into it
+  want = want + 34 * smoothstep(300, 600, abs(goal.x - pos.x))
+
+  // food: he races them for the nearest flake, and swims across for what is left on the other side
+  const dome = vec2(pos.x, pos.y - 4)
+  let best = 9999
+  let flake = vec2(0, 0)
+  for (let k = 0; k < FLAKES; k++) {
+    const f = food.at(vec2(k, 0))
+    const d = length(vec2(f.xy - dome))
+    const fancy = d + rand(40, k + 20) * 90 + (1 - f.w) * 9999 + step(1250, d) * 9999
+    if (fancy < best) {
+      best = fancy
+      flake = vec2(f.xy)
+    }
+  }
+  const hungry = step(best, 5000) * (1 - inTrouble)
+  if (hungry > 0.5) {
+    goal = vec2(flake.x, flake.y + 4)
+    want = mix(60, 138, smoothstep(10, 150, best))
+    toLook = clamp((flake.x - pos.x) / 40, -1, 1)
+    toSit = 0
+    room = 16
+  }
+  // your turn: to the glass, right beside the message box, with his sign
+  const called = step(0.5, knobs.wait) * (1 - hungry) * (1 - inTrouble)
+  if (called > 0.5) {
+    goal = vec2(max(L0 + 14, leftEdge() + 50) + sin(t * 0.6) * 3, boxTop() - 34 + cos(t * 0.8) * 5)
+    want = 150
+    toLook = 0
+    toSit = 0
+    room = 0
+  }
+  // trouble: down to the foot of the reef, where he waits it out
+  if (inTrouble > 0.5) {
+    const s = step(800, pos.x)
+    goal = vec2(mix(L0, R0, s), sandAt(mix(L0, R0, s)) - 26)
+    want = 110
+    toLook = 0.2
+    toSit = 1
+  }
+
+  let fright = vec2(0, 0)
+  for (const f of pointers) {
+    const at = vbOf(f.at)
+    const fast = length(vec2(f.at - f.was)) / max(dt, 0.004)
+    const away = vec2(pos - at)
+    const d = length(away)
+    const k = (1 - step(0.0001, f.gone)) * (1 - f.down) * smoothstep(250, 1100, fast) * smoothstep(190, 60, d)
+    fright = vec2(fright + away / max(d, 1) * k)
+  }
+  let push = vec2(0, 0)
+  if (room > 1) {
+    for (let j = 0; j < 28; j++) {
+      const o = fish.at(vec2(j, 0))
+      const away = vec2(pos - o.xy)
+      const d = length(away)
+      const reachJ = room + lengthOf(j) * 0.3
+      push = vec2(push + away / max(d, 1) * smoothstep(reachJ, reachJ * 0.3, d) * step(0.5, fish.at(vec2(j, 2)).x))
+    }
+  }
+
+  if (first) {
+    pos = goal
+    vel = vec2(0, 0)
+    lean = 0
+    kick = 0
+    near = 0
+    glad = 0
+    look = 0
+    arms = 0
+    sits = toSit
+  }
+  goal.y = max(goal.y, 90)
+  const to = vec2(goal - pos)
+  const dist = length(to)
+  const pace = want * smoothstep(0, mix(80, 40, hungry), dist)
+  const wish = vec2(to / max(dist, 1) * pace + push * want * 0.7 + fright * 240)
+  vel = vec2(vel + (wish - vel) * (1 - exp(-step1 * (1.7 + 4 * min(length(fright), 1)))))
+  vel.y = max(vel.y, (82 - pos.y) * 3)
+  pos = vec2(pos + vel * step1)
+  const v = length(vel)
+  const isThere = smoothstep(60, 16, dist)
+  lean = lean + (clamp(vel.x / 100, -1, 1) * 0.42 - lean) * (1 - exp(-step1 * 3))
+  kick = mod(kick + step1 * (1.6 + v * 0.075), 2 * PI)
+  near = near + (called * smoothstep(120, 20, dist) - near) * (1 - exp(-step1 * 1.6))
+  glad = max(glad - step1 * 0.9, step(best, 5000) * step(length(vec2(flake - dome)), 27))
+  // on the way he looks where he is going
+  look = look + (mix(clamp(vel.x / 30, -1, 1), toLook, isThere) - look) * (1 - exp(-step1 * 3.5))
+  arms = arms + (max(hungry * smoothstep(150, 70, best), step(0.02, glad)) - arms) * (1 - exp(-step1 * 7))
+  sits = sits + (toSit * isThere - sits) * (1 - exp(-step1 * 2.5))
+  if (!(abs(pos.x) < 4000 && abs(pos.y) < 4000)) {
+    pos = goal
+    vel = vec2(0, 0)
+  }
+  return p.cell.x < 0.5 ? vec4(pos, vel) : p.cell.x < 1.5 ? vec4(lean, kick, near, glad) : vec4(look, arms, sits, hungry)
 })
 
 // ---- Bubbles ----
@@ -826,4 +967,156 @@ const puff = shapes(
   },
 )
 
-export default shader({ fps: 30, passes: [mood, food, fish, bubbles, tile, view, airDots, backArms, swimmers, frontArms, grass, puff, crab, flakes] })
+// ---- Drawing Claude ----
+// A point of his grid, leaned as he leans, in the still's drawing.
+const onHim = (q: vec2) => {
+  const s0 = diver.at(vec2(0, 0))
+  const s1 = diver.at(vec2(1, 0))
+  const k = ONE * (1 + 0.4 * s1.z)
+  const tip = s1.x + 0.04 * sin(time * 1.1)
+  const d = vec2((q.x - 14) * k, (q.y - 11) * k)
+  return vec2(s0.x + d.x * cos(tip) - d.y * sin(tip), s0.y + d.x * sin(tip) + d.y * cos(tip))
+}
+// His lamp rides along the rim of the dome to the side he looks toward, over the top.
+const lampAt = () => {
+  const a = clamp(diver.at(vec2(2, 0)).x * 1.6, -1, 1) * 1.15
+  return vec2(14 + 8.1 * sin(a), 9.8 - 8.1 * cos(a))
+}
+// One layer over what is there, premultiplied; and how much of a pixel a box covers.
+const over = (under: vec4, col: vec3, cover: number) => vec4(vec3(under.rgb * (1 - cover) + col * cover), under.a * (1 - cover) + cover)
+const inBox = (q: vec2, x: number, y: number, w: number, h: number, e: number) => smoothstep(e, -e, max(abs(q.x - x - w / 2) - w / 2, abs(q.y - y - h / 2) - h / 2))
+
+const claude = shapes(
+  { count: 6, instances: 1, cover: 0.03, draw: 'triangles' },
+  (v, n) => {
+    const corner = cornerOf(v)
+    const q = vec2(15 + corner.x * 14.5, 12 + corner.y * 13)
+    return { at: vec2(uvOf(onHim(q)) * 2 - 1), a: vec4(q, 0, 0), b: vec4(0, 0, 0, 0) }
+  },
+  spot => {
+    const q = vec2(spot.a.xy)
+    const s1 = diver.at(vec2(1, 0))
+    const s2 = diver.at(vec2(2, 0))
+    const near = s1.z
+    const e = 0.6 * px / (fit() * ONE * (1 + 0.4 * near))
+    const swims = 1 - s2.z
+    const white = vec3(0.969, 0.984, 0.992)
+    let c = vec4(0, 0, 0, 0)
+    // the face turns a little inside the dome, and his eyes a little more
+    const f = vec2(q.x - s2.x * 0.7, q.y)
+    const g = vec2(q.x - s2.x * 1.3, q.y)
+    c = over(c, vec3(0.851, 0.467, 0.341), max(inBox(f, 9, 8, 10, 1.1, e), inBox(f, 8, 9, 12, 7.2, e)))
+    c = over(c, vec3(0.957, 0.647, 0.561), max(inBox(g, 9.2, 13.9, 1.7, 0.9, e), inBox(g, 17.1, 13.9, 1.7, 0.9, e)))
+    const wink = step(0.965, fract(time / 4.7))
+    const ink = vec3(0.169, 0.09, 0.071)
+    const lid = mix(2.6, 0.5, wink)
+    c = over(c, ink, max(inBox(g, 11, 13.6 - lid, 1.6, lid, e), inBox(g, 15.4, 13.6 - lid, 1.6, lid, e)))
+    c = over(c, white, max(inBox(g, 11.1, 11.3, 0.7, 0.8, e), inBox(g, 15.5, 11.3, 0.7, 0.8, e)) * (1 - wink))
+    const oh = max(step(0.3, s2.y), step(0.02, s1.w))
+    c = over(c, ink, mix(inBox(g, 13.2, 14.3, 1.6, 0.6, e), inBox(g, 13.4, 14, 1.2, 1.2, e), oh))
+    // the dome: clear glass, a bright ring, a shine that keeps its place
+    const r = length(vec2(q.x - 14, q.y - 9.8))
+    c = over(c, vec3(0.902, 0.973, 1), 0.12 * smoothstep(8.1 + e, 8.1 - e, r))
+    c = over(c, vec3(0.498, 0.596, 0.647), smoothstep(0.75 + e, 0.75 - e, abs(r - 8.1)))
+    c = over(c, vec3(0.91, 0.953, 0.969), 0.95 * smoothstep(0.48 + e, 0.48 - e, abs(r - 8.1)))
+    const arc = atan(q.y - 9.8, q.x - 14)
+    c = over(c, vec3(1, 1, 1), 0.9 * smoothstep(0.55 + e, 0.55 - e, abs(r - 6.7)) * smoothstep(0.06, 0, abs(arc + 0.6) - 0.42))
+    c = over(c, vec3(1, 1, 1), 0.8 * smoothstep(0.55 + e, 0.55 - e, length(vec2(q.x - 8.3, q.y - 6.6))))
+    // legs and boots: they hang and kick in the water, and stand on the ledge
+    for (let k = 0; k < 2; k++) {
+      const x = 7.8 + k * 6.8
+      const down = swims * (1.5 + 1.1 * sin(s1.y + k * PI))
+      c = over(c, vec3(0.86, 0.91, 0.94), inBox(q, x + 1.2, 17.6, 3.6, 1.2 + down, e))
+      c = over(c, white, inBox(q, x + 0.8, 17.6 + down, 4.8, 1.2, e))
+      c = over(c, vec3(0.545, 0.596, 0.639), inBox(q, x, 18.5 + down, 5.6, 1.6, e))
+    }
+    c = over(c, white, inBox(q, 8, 15.6, 12, 2.6, e))
+    c = over(c, vec3(0.788, 0.859, 0.894), inBox(q, 8, 17.6, 12, 0.6, e))
+    // the sleeves: down at his sides, paddling as he swims, up for a flake, and one up to hold the sign
+    const signs = smoothstep(0.35, 0.8, near)
+    for (let k = 0; k < 2; k++) {
+      const paddle = swims * (1 - near) * (0.3 + 0.3 * sin(s1.y + k * PI))
+      const up = clamp(max(max(s2.y, paddle), signs * k), 0, 1)
+      const x = mix(mix(5.2, 4.4, up), mix(20.6, 21.2, up), k)
+      const y = mix(15.4, 12.2, up)
+      c = over(c, white, inBox(q, x, y, 2.4, mix(3, 4.6, up), e))
+      c = over(c, vec3(0.847, 0.278, 0.353), inBox(q, x, y + mix(1.6, 2, up), 2.4, 0.6, e))
+    }
+    c = over(c, vec3(0.965, 0.835, 0.353), inBox(q, 16.4, 16.4, 1.7, 1.2, e))
+    c = over(c, vec3(1, 1, 1), inBox(q, 6.8, 14.8, 14.4, 1.7, e))
+    c = over(c, vec3(0.624, 0.698, 0.741), inBox(q, 6.8, 16.1, 14.4, 0.5, e))
+    // his sign, waved slowly
+    let board = 0
+    if (signs > 0.01) {
+      const wag = 0.1 * sin(time * 1.9)
+      const d = vec2(q.x - 23.7, q.y - 17)
+      const w = vec2(23.7 + d.x * cos(wag) + d.y * sin(wag), 17 + d.y * cos(wag) - d.x * sin(wag))
+      c = over(c, vec3(0.659, 0.525, 0.314), inBox(w, 23.3, 9.6, 0.9, 9, e) * signs)
+      board = inBox(w, 20.2, 2.6, 7.2, 7.4, e) * signs
+      c = over(c, vec3(0.965, 0.769, 0.271), board)
+      c = over(c, vec3(0.29, 0.173, 0), max(inBox(w, 23.2, 3.9, 1.1, 3.4, e), inBox(w, 23.2, 8, 1.1, 1, e)) * signs)
+    }
+    if (c.a < 0.01) {
+      return vec4(0, 0, 0, 0)
+    }
+    // the light of the hour; after dark his face is lit inside the dome, and the lamp shines at its edge
+    const vb = vbOf(spot.point)
+    const own = vec3(c.rgb / c.a)
+    const night = 1 - sunUp()
+    const wet = vec3(mix(vec3(own * (0.96 + 0.2 * net(vb) * sunUp())), waterAt(vb.y), 0.05 * (1 - near)))
+    let col = vec3(lit(wet, 0.4) + own * night * max(mix(0.2, 0.62, smoothstep(9, 5, r)), 0.7 * board))
+    const lamp = lampAt()
+    const bulb = smoothstep(1.5, 0.7, length(vec2(q - lamp))) * night
+    col = vec3(mix(col, vec3(1, 0.949, 0.69), bulb))
+    const a = max(c.a, bulb)
+    return vec4(col * a * quietAt(vb.x), a)
+  },
+)
+// After dark: the beam of his lamp, which brings out the colors of the coral it falls on.
+const beam = shapes(
+  { count: 6, instances: 1, cover: 0.08, draw: 'triangles' },
+  (v, n) => {
+    const corner = cornerOf(v)
+    const s1 = diver.at(vec2(1, 0))
+    const look = clamp(diver.at(vec2(2, 0)).x * 1.4, -1, 1)
+    const far = (corner.x + 1) * 0.5
+    const from = onHim(lampAt())
+    const tip = 0.16 * (look < 0 ? -1 : 1) + s1.x * 0.5
+    const x = far * 300 * look
+    const y = corner.y * 120
+    const at = vec2(from.x + x * cos(tip) - y * sin(tip), from.y + x * sin(tip) + y * cos(tip))
+    const on = (1 - sunUp()) * smoothstep(0.15, 0.6, abs(look))
+    return { at: vec2(uvOf(at) * 2 - 1), a: vec4(far, y, on, 0), b: vec4(0, 0, 0, 0), hide: on < 0.02 }
+  },
+  spot => {
+    const wide = 7 + 96 * spot.a.x
+    const cone = smoothstep(1, 0.35, abs(spot.a.y) / wide) * pow(clamp(1 - spot.a.x, 0, 1), 1.1) * smoothstep(0, 0.03, spot.a.x) * spot.a.z
+    const vb = vbOf(spot.point)
+    const there = scene.sample(uvOf(vb))
+    return vec4(vec3(there.rgb * vec3(0.95, 0.88, 0.7) * reefAt(vb) + vec3(0.2, 0.19, 0.13)) * cone * quietAt(vb.x) * (1 - 0.4 * knobs.trouble), 0)
+  },
+)
+// His breath: a few bubbles at a time from the top of the dome, left behind where he swims.
+const breath = shapes(
+  { count: 1, instances: 5, cover: 0.01, draw: 'points' },
+  (v, k) => {
+    const s0 = diver.at(vec2(0, 0))
+    const turn = time / 3.4 - k * 0.075
+    const age = fract(turn) * 3.4
+    const h = rand(floor(turn), k + 61)
+    const top = onHim(vec2(14 + (h - 0.5) * 5, 1))
+    const at = vec2(top.x - s0.z * age * 0.7 + sin(time * 3 + k * 2) * 3 * min(age, 1), top.y - s0.w * age * 0.7 - age * (44 + 16 * h))
+    const r = 2 + 2.4 * h
+    return { at: vec2(uvOf(at) * 2 - 1), size: clamp(r * 2.5 * fit() / px, 2, 64), a: vec4(age, at.y, at.x, 0), b: vec4(0, 0, 0, 0), hide: age > 2.6 }
+  },
+  spot => {
+    const q = vec2((spot.coord.x - 0.5) * 2, (spot.coord.y - 0.5) * 2)
+    const r = length(q)
+    const ring = smoothstep(1, 0.86, r) * smoothstep(0.5, 0.9, r)
+    const glint = smoothstep(0.3, 0.1, length(vec2(q + vec2(0.36, 0.38))))
+    const a = (ring * 0.72 + glint * 0.9 + smoothstep(1, 0.9, r) * 0.14) * smoothstep(0, 0.15, spot.a.x) * smoothstep(2.6, 1.8, spot.a.x) * smoothstep(36, 60, spot.a.y)
+    return vec4(vec3(mix(vec3(0.42, 0.62, 0.95), vec3(0.92, 1, 1), sunUp())) * a * quietAt(spot.a.z), a * 0.75)
+  },
+)
+
+export default shader({ fps: 30, passes: [mood, food, fish, diver, bubbles, tile, view, airDots, backArms, swimmers, frontArms, grass, beam, breath, claude, puff, crab, flakes] })

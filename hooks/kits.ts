@@ -6,6 +6,7 @@ import { C, HATS, P, R, SANS, SERIF, T, dice, fade, n, span, stars, steps } from
 import { onIce, sideline } from './sideline'
 import type { Play } from './sideline'
 import { RAINING, RUNNING, STARRY, fallingCode, googieAct, play, rainAct, runningBulbs, vegasAct } from './acts'
+import { reefKit } from './reef/kit'
 
 export type Role = 'guide' | 'pilot' | 'painter' | 'singer' | 'chef' | 'gazer' | 'sun' | 'fan' | 'curator' | 'lead'
 type Anchor = 'start' | 'middle' | 'end'
@@ -46,6 +47,8 @@ export type Kit = {
   says: { next: (stop: string) => string; roof: readonly [string, string, string]; gallery: readonly string[]; order: Record<string, string> }
   /** Puts a drawing of many colours into the theme's one, where it has only one. */
   tint?: (art: string) => string
+  /** What a theme stages its own way: the year's machine, what the painter stands on, the meal, the dawn's near and far land. */
+  own?: { machine?: (digits: readonly string[], label: string) => string; lift?: (foot: number) => string; meal?: string; land?: readonly [string, string] }
 }
 
 const row = (from: number, to: number, by: number, draw: (x: number, i: number) => string): string => steps(from, to, by).map(draw).join('')
@@ -391,7 +394,7 @@ export const kitOf = (id: string, key: string): Kit | undefined => {
   const name = id === 'stadium' ? (key in FIELDS ? key : 'stadium') : id.startsWith('code-rain') ? (key in INKS ? key : 'code-rain') : id
   const kept = made.get(name)
   if (kept !== undefined) return kept
-  const kit = id === 'stadium' ? stadium(name) : id === 'vegas' ? vegas() : id === 'googie' ? googie() : id === 'frozen' ? frozen() : id.startsWith('code-rain') ? codeRain(name) : undefined
+  const kit = id === 'stadium' ? stadium(name) : id === 'vegas' ? vegas() : id === 'googie' ? googie() : id === 'frozen' ? frozen() : id.startsWith('code-rain') ? codeRain(name) : id === 'reef' ? reefKit() : undefined
   if (kit !== undefined) made.set(name, kit)
 
   return kit

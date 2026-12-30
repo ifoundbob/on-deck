@@ -1,17 +1,18 @@
-// What the little Claude wears on five of the themes, and what he does there and nowhere else. The costumes are
+// What the little Claude wears on seven of the themes, and what he does there and nowhere else. The costumes are
 // the Deck's (its hooks/kits.ts), drawn again in blocks. The grid is the one of moods.ts.
 import { move } from './blocks'
+import { CLAUDEBOY, WASTER } from './claudeboy'
 import { BARE, BLUE, CLAY, GOLD, GREEN, INK, PINK, RED, SHADE, SKY, STEEL, WHITE, WOOD, face, him } from './pal'
 import { each, note, spark } from './moods'
 import type { Frame, Piece } from './blocks'
 import type { Dress, Stand } from './pal'
 import type { Ctx, Doing } from './moods'
 
-export type Theme = 'vegas' | 'stadium' | 'rain' | 'frozen' | 'googie'
-export const THEMES: readonly Theme[] = ['vegas', 'stadium', 'rain', 'frozen', 'googie']
-/** The theme a scene belongs to, by the scene's name; '' for none of the five. */
+export type Theme = 'vegas' | 'stadium' | 'rain' | 'frozen' | 'googie' | 'reef' | 'claudeboy'
+export const THEMES: readonly Theme[] = ['vegas', 'stadium', 'rain', 'frozen', 'googie', 'reef', 'claudeboy']
+/** The theme a scene belongs to, by the scene's name; '' for none of the seven. */
 export const themeOf = (scene: string): Theme | '' =>
-  scene === 'vegas' || scene === 'frozen' || scene === 'googie' ? scene : scene.startsWith('stadium') ? 'stadium' : scene.startsWith('code-rain') ? 'rain' : ''
+  scene === 'vegas' || scene === 'frozen' || scene === 'googie' || scene === 'reef' || scene === 'claudeboy' ? scene : scene.startsWith('stadium') ? 'stadium' : scene.startsWith('code-rain') ? 'rain' : ''
 
 const INKS: Record<string, string> = { green: '#1aff6a', red: '#ff4b4b', cyan: '#33d9ff', amber: '#ffad26', violet: '#b98aff', pink: '#ff7ab8' }
 export const inkOf = (scene: string, color: string): string => INKS[scene.endsWith('-red') ? 'red' : color] ?? '#1aff6a'
@@ -25,8 +26,19 @@ const coat = (ink: string): Piece[] => [[7, 15, 14, 4.2, COAT], [6.6, 13.4, 1.8,
 const lenses = (ink: string): Piece[] => [[9.4, 10.6, 4.2, 2.6, '#0a0f0c'], [14.4, 10.6, 4.2, 2.6, '#0a0f0c'], [13, 11, 2, 0.8, '#0a0f0c'], [9.9, 11, 1.7, 0.5, ink], [14.9, 11, 1.7, 0.5, ink]]
 const TOQUE: Dress = { hat: [[13, 2.8, 2.2, 2, '#ffffff'], [9.4, 4.4, 9.2, 3, '#d8343f'], [8.2, 7, 11.6, 2, '#ffffff']], face: [], chest: [[7.6, 15.4, 12.8, 1.6, '#d8343f'], [16.4, 16.6, 2.2, 2.4, '#d8343f'], [16.4, 18.6, 2.2, 0.8, '#ffffff']] }
 const CARHOP: Dress = { hat: [[9.8, 4.8, 8.4, 2.4, '#ffffff'], [8.8, 7, 10.4, 1.6, '#ff4fa0']], face: [], chest: [[8, 15, 12, 2.1, '#35bfcf'], ...bow('#ff4fa0')] }
+// the clear dome: see-through glass around his head, a ring, a shine and the suit's collar.
+// The glass stops at his face, so that keeps its color; its rows never overlap, two layers would show as a band.
+const [RIM, HEM, GLASS] = ['#dcebf2', '#9fb2bd', '#8fdcff30']
+const DIVER: Dress = {
+  hat: [
+    [10.8, 4.2, 6.4, 0.7, GLASS], [9, 4.9, 10, 1, GLASS], [7.7, 5.9, 12.6, 1.7, GLASS], [7.1, 7.6, 13.8, 0.4, GLASS], [7.1, 8, 1.9, 1, GLASS], [19, 8, 1.9, 1, GLASS], [7.1, 9, 0.9, 2.6, GLASS], [20, 9, 0.9, 2.6, GLASS],
+    [10.4, 3.2, 7.2, 1, RIM], [8.6, 3.9, 2.2, 1, RIM], [17.2, 3.9, 2.2, 1, RIM], [7.4, 4.7, 1.6, 1.2, RIM], [19, 4.7, 1.6, 1.2, RIM], [6.6, 5.7, 1.1, 1.9, RIM], [20.3, 5.7, 1.1, 1.9, RIM], [6.1, 7.4, 1, 4.2, RIM], [20.9, 7.4, 1, 4.2, RIM],
+    [16.8, 5.2, 1.6, 0.7, '#ffffff'], [18.2, 5.9, 0.8, 1.6, '#ffffff'],
+  ],
+  face: [], chest: [[8, 16.4, 12, 0.9, '#f7fbfd'], [7, 14.8, 14, 1.4, '#ffffff'], [7, 16, 14, 0.6, HEM]],
+}
 export const dressOf = (theme: Theme | '', ink = '#1aff6a'): Dress =>
-  theme === 'vegas' ? DEALER : theme === 'stadium' ? COACH : theme === 'frozen' ? TOQUE : theme === 'googie' ? CARHOP : theme === 'rain' ? { hat: [], face: lenses(ink), chest: coat(ink) } : BARE
+  theme === 'vegas' ? DEALER : theme === 'stadium' ? COACH : theme === 'frozen' ? TOQUE : theme === 'googie' ? CARHOP : theme === 'reef' ? DIVER : theme === 'claudeboy' ? WASTER : theme === 'rain' ? { hat: [], face: lenses(ink), chest: coat(ink) } : BARE
 
 // the ball of each ground, around its own middle
 const FOOTBALL: Piece[] = [[-2.6, -1, 5.2, 2, '#a86030'], [-1.7, -1.6, 3.4, 3.2, '#a86030'], [-1, -0.35, 2, 0.7, '#ffffff']]
@@ -88,6 +100,24 @@ const skates = (x: number, y = 0): Piece[] => [[8.6 + x, 18.2 + y, 4.8, 0.8, '#f
 const shakeGlass = (x: number, y: number): Piece[] => [[x + 2.6, y - 2.4, 0.8, 2.6, '#35dcea'], [x + 0.4, y - 0.8, 2.8, 1.4, '#ffffff'], [x + 1.2, y - 1.8, 1.2, 1.2, '#e2574c'], [x, y + 0.6, 3.6, 2.6, '#ffb3d1'], [x + 0.6, y + 3.2, 2.4, 0.9, '#dfeef5']]
 const rollers = (x: number): Piece[] => [[8.4 + x, 17.8, 4.8, 1.1, '#ffffff'], [14.4 + x, 17.8, 4.8, 1.1, '#ffffff'], ...[8.8, 11.6, 14.8, 17.6].map((at): Piece => [at + x, 18.8, 1.2, 1.1, '#ffd447'])]
 const flame = (x: number, isLong: boolean): Piece[] => [[x, 14.8, 2.4, isLong ? 3.2 : 2.2, '#ff8a2a'], [x + 0.6, 14.8, 1.2, isLong ? 4.6 : 3.2, '#ffe27a']]
+
+// ---- Reef Tank
+const SEABED: Piece[] = [[2.8, 19.3, 25, 0.7, '#ecd3a2']]
+const swimmer = (x: number, y: number, body: string, isLeft = false, k = 1): Piece[] => {
+  const one: Piece[] = [[1.2, 0.5, 3.2, 1.6, body], [1.8, 0, 2, 2.6, body], [0, 0.1, 1, 0.9, body], [0, 1.6, 1, 0.9, body], [0.5, 0.8, 1, 1, body], [3.4, 0.8, 0.6, 0.6, INK]]
+
+  return one.map(([a, b, w, tall, color]) => [x + (isLeft ? 4.4 - a - w : a) * k, y + b * k, w * k, tall * k, color])
+}
+const bubble = (x: number, y: number, r: number): Piece[] => [[x + r * 0.25, y, r * 0.5, r, '#cfeeff'], [x, y + r * 0.25, r, r * 0.5, '#cfeeff'], [x + r * 0.28, y + r * 0.22, r * 0.25, r * 0.25, '#ffffff']]
+const [BRASS, GLOW] = ['#d9a441', '#ffe6ad']
+const chest = (open: number): Piece[] => [
+  ...(open === 0 ? ([[19.4, 11.6, 8, 2.6, '#a5652f'], [19.4, 13.6, 8, 0.7, BRASS]] as const) : ([[19.4, open === 1 ? 9 : 7.4, 8, 2.8, '#a5652f'], [20.2, open === 1 ? 10.6 : 9.4, 6.4, 1.6, '#4a2814']] as const)),
+  ...(open === 0 ? [] : ([[20.2, 12.4, 6.4, 2, GOLD], [21.2, 11.6, 1.8, 1.4, '#ffe27a'], [24, 11.4, 1.6, 1.6, '#fff8ee']] as const)),
+  [19.4, 14.2, 8, 5.2, '#8a4e22'], [19.4, 14.2, 8, 0.8, BRASS], [20.4, 14.2, 1, 5.2, BRASS], [25.4, 14.2, 1, 5.2, BRASS], [22.7, 15, 1.4, 1.6, GLOW],
+]
+// where the fish of the school are, around him
+const RING = [[2.9, 11.2], [3.4, 4.4], [8, 0.2], [17, 0.2], [22.6, 4.4], [22.9, 10.8]] as const
+const flippers = (x: number, y: number, kick: number): Piece[] => [[7.6 + x, 18 + y + kick, 4.4, 1.2, '#ffd726'], [15.8 + x, 18 + y - kick, 4.4, 1.2, '#ffd726']]
 
 /** By the word that shows each. Those of `done` come once a turn is over, the others among the usual ones of their activity. */
 export const OWN: Record<Theme, Record<string, Doing>> = {
@@ -169,4 +199,23 @@ export const OWN: Record<Theme, Record<string, Doing>> = {
       draw: c => each(4, i => [...move([[4.6, 9, 3.2, 5.8, '#dfeef5'], [20.2, 9, 3.2, 5.8, '#dfeef5'], [5, 7.6, 2.4, 1.5, '#ff4fa0'], [20.6, 7.6, 2.4, 1.5, '#ff4fa0'], [4.6, 11.4, 3.2, 1, '#35bfcf'], [20.2, 11.4, 3.2, 1, '#35bfcf'], ...flame(5, i % 2 === 0), ...flame(20.6, i % 2 === 0), ...at(c, { look: 'glad', mouth: 'open', l: 10, r: 10, legs: 2 })], 0, [-0.8, -1.8, -2.6, -1.8][i] ?? 0), ...[[3.4, 0], [8.4, 1], [18.6, 1], [24, 0]].map(([x = 0, k = 0]): Piece => [x - (i % 2) * 0.4, 18.6 - k * 0.4, 3, 1.3, '#c9d3e0'])]),
     },
   },
+  reef: {
+    bubbles: {
+      when: ['idle', 'think'], hold: 3,
+      draw: c => each(6, i => [...SEABED, ...at(c, { x: -2.2, look: i < 2 ? 'open' : i === 5 ? 'glad' : 'up', mouth: i < 2 ? 'line' : 'open' }), ...[0, 2, 4].flatMap((late, k) => { const up = (i + late) % 6; return bubble(18.6 + k * 2.6 + (up % 2) * 0.5, 13.6 - up * 2.2, 1.4 + up * 0.28) })]),
+    },
+    treasure: {
+      when: ['idle', 'run'], hold: 3,
+      draw: c => each(6, i => { const open = i === 0 ? 0 : i === 1 || i === 5 ? 1 : 2; return [...SEABED, ...chest(open), ...at(c, { x: -3.4, look: open === 2 ? 'glad' : 'side', mouth: open === 2 ? 'open' : 'line', r: open === 0 ? 12.4 : 9.4, l: open === 2 ? 9 : 11.6 }), ...(open === 2 ? [...bubble(21.4 + (i % 2), 6.4 - i, 1.6), ...bubble(24.8 - (i % 2), 7.6 - i, 1.2), ...spark(18.6, 5 + (i % 2), GLOW, 0.8)] : [])] }),
+    },
+    swim: {
+      when: ['idle', 'search'], hold: 2,
+      draw: c => each(6, i => { const y = [-0.7, -1, -1.4, -1.6, -1.2, -0.9][i] ?? -1; const kick = i % 2 === 0 ? 0.5 : -0.5; return [...SEABED, ...swimmer(23.4 - i * 0.7, 3.4, '#ff8a1c', true, 0.9), ...swimmer(3 + i * 0.4, 5.6, '#2f8fd0', false, 0.8), [23.6, 14.6, 1.2, 4.8, '#e77ad4'], [22, 13.6, 1.2, 3, '#e77ad4'], [25.4, 12.6, 1.2, 3.6, '#e77ad4'], [22, 16, 4.6, 1.1, '#e77ad4'], ...at(c, { x: -0.6, y, legs: 1.4, look: i > 2 ? 'side' : 'open', l: i % 2 === 0 ? 10.4 : 12.2, r: i % 2 === 0 ? 12.2 : 10.4 }), ...flippers(-0.6, y, kick)] }),
+    },
+    school: {
+      when: ['done'], hold: 2,
+      draw: c => each(6, i => [...at(c, { look: 'glad', mouth: 'open', l: i % 2 === 0 ? 9 : 7.8, r: i % 2 === 0 ? 9 : 7.8, y: i % 2 === 0 ? 0 : -0.7, legs: i % 2 === 0 ? 2.9 : 3.6 }), ...['#ff8a1c', '#ffd726', '#62dcd6', '#2f8fd0', '#ff8ac0'].flatMap((color, k) => { const [x, y] = RING[(k + i) % 6] ?? [3, 3]; return swimmer(x, y + 1.6, color, (k + i) % 6 > 2, 0.85) })]),
+    },
+  },
+  claudeboy: CLAUDEBOY,
 }

@@ -39,6 +39,7 @@ const themed = (kit: Kit): Sets => {
     const digits = [...String(Math.abs(year)).padStart(4, ' ').slice(-4)]
     const label = year < 0 ? 'BC' : today
     const reels = (y: number, face: string, ink: string): string => digits.map((d, i) => reel(101 + i * 35, y, d, face, ink)).join('')
+    if (kit.own?.machine !== undefined && !isSolemn) return kit.own.machine(digits, label)
     if (kit.key === 'vegas' && !isSolemn)
       return (
         R(258, 104, 8, 10, '#8a5a10') + R(264, 66, 5, 46, '#d9dce3') + C(266.5, 64, 7.5, kit.accent) + P('M84 66q0-30 86-30t86 30v112H84z', '#8a1230') + P('M89 68q0-27 81-27t81 27v106H89z', '#b3182f') + R(108, 34, 124, 25, '#16060f', `rx="6" stroke="${kit.second}" stroke-width="2"`) + T(170, 51, 11.5, 'TIME MACHINE', '#ffe27a', 'middle', SANS, 800) + [117, 223].map(x => C(x, 46.500, 2.400, '#ffe27a', 'class="tw"')).join('') +
@@ -83,7 +84,7 @@ const themed = (kit: Kit): Sets => {
       return set(
         236,
         kit.out(236, 190) + R(66, 146, 8, 50, kit.post) + R(214, 146, 8, 50, kit.post) + kit.board(30, 26, 280, 124) + head + big(isRain ? 42 : 48, 101, size, shown) + (isRain ? R(42 + word.length * size * 0.566 + 4, 101 - size * 0.7, size * 0.5, size * 0.8, kit.accent, 'class="tw"') : '') + small(isRain ? 42 : 48, 128, 13, part) +
-          ladder(212) + claude(281, 122, 'painter', { k: 2.3, up: 'l', holds: isStadium || isRain ? '' : brush }) +
+          (kit.own?.lift ?? ladder)(212) + claude(281, 122, 'painter', { k: 2.3, up: 'l', holds: isStadium || isRain ? '' : brush }) +
           pal(212, 224, { k: 2.8, face: 'done', holds: isStadium ? `<g transform="translate(22.600 13.200) rotate(-24)">${ballOf(kit.key)}</g>` : '' }) + beside(Math.max(8, Math.min(40, 178 - wide(says))), 196, says, [190, 212]),
       )
     },
@@ -130,7 +131,7 @@ const themed = (kit: Kit): Sets => {
         232,
         kit.room(232, 200) + C(54, 76, 33, isRain ? kit.accent : kit.key === 'frozen' ? '#5a3720' : kit.accent) + C(54, 76, 29, face) + span(12).map(i => `<rect x="53" y="50" width="2" height="5" fill="${hands}" transform="rotate(${i * 30} 54 76)"/>`).join('') +
           hand(((next?.hour ?? 10) % 12) * 30 + (next?.minute ?? 10) / 2, 3, 17, hands) + hand((next?.minute ?? 10) * 6, 1.8, 24, isRain ? kit.accent : '#e2574c') + C(54, 76, 3, hands) +
-          kit.board(102, 40, 228, 74) + board + claude(188, 172, 'chef', { k: 3, hasLegs: false, up: 'r' }) + (plate === 'meal' ? (isStadium ? hotdog : kit.key === 'frozen' ? soup : burger) : cup) +
+          kit.board(102, 40, 228, 74) + board + claude(188, 172, 'chef', { k: 3, hasLegs: false, up: 'r' }) + (plate === 'meal' ? (kit.own?.meal !== undefined ? plateY + kit.own.meal : isStadium ? hotdog : kit.key === 'frozen' ? soup : burger) : cup) +
           R(0, 162, 340, 12, top) + R(0, 174, 340, 58, front) + steps(16, 340, 24).map(x => R(x, 174, 3, 58, line)).join('') + (isRain ? R(0, 174, 340, 1.4, kit.accent) : '') +
           R(268, 212, 36, 7, '#2f3a44', 'rx="3"') + R(283, 218, 6, 14, '#aab0ba') + pal(286, 214, { k: 3, up: 'r', holds: plate === 'meal' ? fork : '', face: says === '' ? 'busy' : 'done' }) + (says === '' ? '' : beside(10, 124, says, [160, 142])) + title('Calendar', 28),
       )
@@ -147,7 +148,7 @@ const themed = (kit: Kit): Sets => {
     },
     sunScene: (rise, set_, daylight) => {
       const sky = R(0, 0, 340, 152, 'url(#dw)')
-      const land = R(0, 118, 340, 34, isStadium ? '#1c6b38' : kit.key === 'frozen' ? '#8fbcd6' : kit.key === 'googie' ? '#241453' : kit.key === 'vegas' ? '#3a1340' : kit.key.startsWith('club') ? kit.frame[1] : '#5a3350') + P('M0 118l40-16 46 16 50-22 60 22 54-12 90 12z', isStadium ? '#17502c' : kit.key === 'frozen' ? '#f3f9ff' : kit.key === 'googie' ? '#3a1f66' : kit.key === 'vegas' ? '#5b2450' : '#7c4560')
+      const land = R(0, 118, 340, 34, kit.own?.land?.[0] ?? (isStadium ? '#1c6b38' : kit.key === 'frozen' ? '#8fbcd6' : kit.key === 'googie' ? '#241453' : kit.key === 'vegas' ? '#3a1340' : kit.key.startsWith('club') ? kit.frame[1] : '#5a3350')) + P('M0 118l40-16 46 16 50-22 60 22 54-12 90 12z', kit.own?.land?.[1] ?? (isStadium ? '#17502c' : kit.key === 'frozen' ? '#f3f9ff' : kit.key === 'googie' ? '#3a1f66' : kit.key === 'vegas' ? '#5b2450' : '#7c4560'))
 
       return set(
         152,

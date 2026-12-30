@@ -20,10 +20,11 @@ declare module 'claude-code' {
   interface PluginState {
     sidekick: { parts: SideParts; scores: Scores | null; days: SideDays; work: SideWork; helpers: SideHelpers; pick: SidePick; sample: string }
     // Read only, each absent where its plugin is not installed: Stadium's game and your teams, the Inbox's messages, and the
-    // theme that is up, by the name of its scene (the Deck's note of it, else the band's) with the color of Code Rain.
+    // theme that is up, by the name of its scene (the Deck's note of it, else the band's) with the color of Code Rain
+    // and the Claude-Boy's light and frame.
     stadium: { sceneUp: string; view: { id: string } | null; prefs: { mine: Record<string, string> } }
     inbox: { items: { label: string }[] }
-    'on-deck': { themeNow: string; rain: { ink: string } }
+    'on-deck': { themeNow: string; rain: { ink: string }; boyPrefs: { color: string; style: string } }
     'on-deck-band': { scene: string }
   }
 }

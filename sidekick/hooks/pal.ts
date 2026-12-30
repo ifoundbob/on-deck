@@ -12,7 +12,7 @@ export const [CLAY, SHADE, INK, BLUSH] = ['#d97757', '#b95c3f', '#2b1712', '#f4a
 export const [WHITE, GOLD, RED, BLUE, GREEN, PINK, WOOD, STEEL, SKY] = ['#f4f1ea', '#f6c445', '#e0605a', '#7db8f5', '#6fd09c', '#f09ac8', '#a88650', '#8d9aab', '#cfeeff']
 
 /** What a theme has him wear. A doing that brings its own hat takes the place of this one. */
-export type Dress = { hat: Frame; face: Frame; chest: Frame }
+export type Dress = { hat: Frame; face: Frame; chest: Frame; /** On his left arm, counted from where that arm begins. */ cuff?: Frame }
 export const BARE: Dress = { hat: [], face: [], chest: [] }
 
 export type Look = 'open' | 'shut' | 'side' | 'left' | 'up' | 'glad'
@@ -41,7 +41,7 @@ export const him = (d: Dress, s: Stand = {}): Piece[] => {
     ...feet.map((x): Piece => [x, 17, 1.4, legs, SHADE]),
     [9, 8, 10, 1.2, CLAY], [8, 9, 12, 7.4, CLAY], [8, 16.2, 12, 0.9, SHADE],
     ...(s.chest ?? d.chest), ...face(look, mouth),
-    ...(l === null ? [] : [arm('l', l)]), ...(r === null ? [] : [arm('r', r)]),
+    ...(l === null ? [] : [arm('l', l), ...move(d.cuff ?? [], 6.2, l)]), ...(r === null ? [] : [arm('r', r)]),
     ...(s.hat ?? d.hat), ...(s.face ?? d.face),
   ], s.x ?? 0, s.y ?? 0)
 }

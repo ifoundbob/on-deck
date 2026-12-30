@@ -27,9 +27,16 @@ import type { RainInk } from './code-rain'
 import { DECKAMP_COLORS, DECKAMP_EMBER_COLORS, DECKAMP_GLACIER_COLORS, DECKAMP_SUNSET_COLORS, CODE_RAIN_AMBER_COLORS, CODE_RAIN_COLORS, CODE_RAIN_CYAN_COLORS, CODE_RAIN_PINK_COLORS, CODE_RAIN_RED_COLORS, CODE_RAIN_VIOLET_COLORS } from './colors'
 import { FROZEN_DAYCLOSED, FROZEN_DAYOPEN } from './frozen/still'
 import { CUTLINE_STILL } from './cutline'
+import { PHOSPHORS, PHOSPHOR_WORDS, isPhosphor, isPhosphorStyle, phosphorKnobs, phosphorScene } from './claudeboy'
+import { CLEAR, boyBack, boyCalendar, boyDay, boyKey, boyLines, boyPane, boyQuote, boyRadio, boyScene, boySky, boyStatus, boyTint, boyUi, boyWord, inset, readBoy, repaint } from './boy'
+import type { Boy } from './boy'
+import type { BoyTab, FootNow, StatusNow } from './boy-art'
+import type { StatusLine } from './boy-pages'
 import { shopWindow } from './patisserie'
 import { INKS as PAPER_INKS, SHADES as PAPER_SHADES, chromeOf, paintOf, paperSheet } from './paper'
 import { tankCard, tankTile } from './reef/card'
+import { tankHead, tankScene } from './reef/tank'
+import type { TankNow } from './reef/tank'
 import { makeColors } from './make-colors.js'
 import { AURORA_PAINTS, AURORA_SOFT, auroraScene, auroraSoft, isAuroraColor, isAuroraStyle, isBallet } from './aurora'
 import type { AuroraColor, AuroraStyle } from './aurora'
@@ -42,16 +49,16 @@ import {
   SEMI_PAPER_AMBER_COLORS, SEMI_PAPER_CYAN_COLORS, SEMI_PAPER_GREEN_COLORS, SEMI_PAPER_ORIGINAL_COLORS, SEMI_PAPER_PINK_COLORS, SEMI_PAPER_VIOLET_COLORS,
   SPARKLE_AMBER_COLORS, SPARKLE_CYAN_COLORS, SPARKLE_GREEN_COLORS, SPARKLE_ORIGINAL_COLORS, SPARKLE_PINK_COLORS, SPARKLE_VIOLET_COLORS,
 } from './colors'
-import { PATISSERIE_PROBLEMS } from './colors'
+import { CLAUDEBOY_COLORS, PATISSERIE_PROBLEMS } from './colors'
 import { kitOf } from './kits'
 import { houseMenu } from './menu'
 import type { MenuGroup, MenuPage } from './menu'
 import { isGrave } from './scenes'
-import { TONES, drawCalendar, drawDay, drawGallery, drawQuote, drawSky, drawWord, themeFrame, weatherLine } from './stage'
+import { TONES, dayName, drawCalendar, drawDay, drawGallery, drawQuote, drawSky, drawWord, hm as timeOf, themeFrame, weatherLine } from './stage'
 import type { StageKind } from './stage'
-import { FRESH_MS, alertsUrl, readAlerts, readWeather, weatherUrl } from './weather'
+import { FRESH_MS, OLD_MS, alertsUrl, readAlerts, readWeather, shown, weatherUrl, wordOf } from './weather'
 import type { Weather } from './weather'
-import type { AmpPaint, DeckPlaying, DeckWon, LiveSky, PaperSettings, PatisserieSettings, ReefSettings, SphereShow, VegasHold, VegasPhase } from '../types'
+import type { AmpPaint, BoySettings, DeckPlaying, DeckWon, LiveSky, PaperSettings, PatisserieSettings, ReefSettings, SphereShow, VegasHold, VegasPhase } from '../types'
 import type { DeckEvent, DeckLimit, DeckSlot, DeckUsage, DeckView } from '../types'
 
 // The Deck: a usage gauge above the prompt, and a side pane of daily pages. It also brings its own themes.
@@ -250,6 +257,20 @@ const REEF_HOURS = { day: 12, dusk: 17.8, night: 22 } as const
 const REEF_WORDS = { clock: 'By the clock', day: 'Always day', dusk: 'Always dusk', night: 'Always night' } as const
 const reefHour = (p: ReefSettings): number => (p.light === 'clock' ? clockHour() : REEF_HOURS[p.light])
 const isFeedingAt = (at: number, now: number): boolean => at > 0 && now - at < REEF_FEED_MS
+// The tank on top of the Deck does what the one behind the chat does. Drawn again only when one of the three changes.
+const tankNow = async ($: any): Promise<TankNow> => {
+  const h = reefHour(await read($, reefPrefs))
+
+  return { isFeeding: isFeedingAt(await read($, reefFed), Date.now()), isNight: h < 6.6 || h > 18.4, isAsking: (await read($, pastryWait)) > 0 }
+}
+let tankTop = { key: '', source: '' }
+const tankTopNow = async ($: any): Promise<string> => {
+  const now = await tankNow($)
+  const key = JSON.stringify(now)
+  if (tankTop.key !== key) tankTop = { key, source: calm(tankHead(now)) }
+
+  return tankTop.source
+}
 const loadReef = async ($: any): Promise<void> => {
   const kept = await $.store.get(REEF_PREFS)
   if (typeof kept === 'string') {
@@ -276,6 +297,30 @@ const feedReef = async ($: any): Promise<void> => {
   $.clock.after(REEF_FEED_MS, async () => {
     if ((await read($, reefFed)) === at) await update($, reefFed, () => 0)
   })
+}
+// Claude-Boy: the screen of an old wrist instrument in one of five phosphors, plain glass or in a metal case. It reads the
+// shared moods (busy, pastryWait, pastryTrouble) and the weather of the place set for the Sky page.
+const BOY_DEFAULTS: BoySettings = { color: 'green', style: 'glass' }
+const boyPrefs = atom({ plugin: 'on-deck', key: 'boyPrefs' } as const, BOY_DEFAULTS)
+const boyOutside = atom({ plugin: 'on-deck', key: 'boySky' } as const, null as { temp: number; isMetric: boolean } | null)
+const BOY_PREFS = 'claudeboy-prefs'
+const loadBoy = async ($: any): Promise<void> => {
+  const kept = await $.store.get(BOY_PREFS)
+  if (typeof kept !== 'string') return
+  try {
+    const got = JSON.parse(kept) as { color?: unknown; style?: unknown } | null
+    await update($, boyPrefs, () => ({ color: isPhosphor(got?.color) ? got.color : 'green', style: isPhosphorStyle(got?.style) ? got.style : 'glass' }))
+  } catch {
+    // a bad value: the defaults
+  }
+}
+const BOY_STILLS = new Map<string, string>()
+const boyStill = ({ color, style }: BoySettings): string => {
+  const key = `${color}-${style}`
+  const still = BOY_STILLS.get(key) ?? phosphorScene(color, style)
+  BOY_STILLS.set(key, still)
+
+  return still
 }
 // Pressed Paper: one ink, any of eleven in ten shades. It reads the shop's moods (the shared busy,
 // pastryWait and pastryTrouble, kept whatever the theme), and has petals of its own after a long job (paperParty).
@@ -431,6 +476,7 @@ const settleShow = async ($: any): Promise<void> => {
 const isVegasOn = async ($: any): Promise<boolean> => (await chosen($)) === 'vegas' && !(await read($, hasOther))
 const isPastryOn = async ($: any): Promise<boolean> => (await chosen($)) === 'patisserie' && !(await read($, hasOther))
 const isReefOn = async ($: any): Promise<boolean> => (await chosen($)) === 'reef' && !(await read($, hasOther))
+const isBoyOn = async ($: any): Promise<boolean> => (await chosen($)) === 'claudeboy' && !(await read($, hasOther))
 const isPaperOn = async ($: any): Promise<boolean> => (await chosen($)) === 'paper' && !(await read($, hasOther))
 // The themes that draw their own fireworks: Vegas, Googie and the Frozen Lake.
 // Our versions of four Theme Examples themes (Apache-2.0): Aurora Borealis, Ember Hearth and Sea Sparkle each have a style,
@@ -475,7 +521,7 @@ const REMIX_KEYS: Readonly<Record<Remix, { color: string; style?: string }>> = {
   sparkle: { color: 'sparkle-color', style: 'sparkle-style' },
 }
 const isRemix = (v: unknown): v is Remix => v === 'borealis' || v === 'hearth' || v === 'semi' || v === 'sparkle'
-const SHADED = new Set(['vegas', 'googie', 'frozen', 'code-rain', 'antfarm', 'cutline', 'borealis', 'hearth', 'semi', 'sparkle'])
+const SHADED = new Set(['claudeboy', 'vegas', 'googie', 'frozen', 'code-rain', 'antfarm', 'cutline', 'borealis', 'hearth', 'semi', 'sparkle'])
 const isShadedOn = async ($: any): Promise<boolean> => SHADED.has((await chosen($)) ?? '') && !(await read($, hasOther))
 // The Frozen Lake's hour (held with /frozen dawn, day, dusk or night) and the tap toys of the lake and of Googie.
 const HOURS: Readonly<Record<string, number>> = { night: 23, dawn: 7.3, morning: 9.5, day: 12, noon: 12, afternoon: 14.5, dusk: 16.6, evening: 18.5 }
@@ -1044,7 +1090,14 @@ const loadWeather = async ($: any, isForced = false): Promise<void> => {
   } finally {
     isAskingWeather = false
   }
+  await tellOutside($)
   await update($, bakeRev, n => n + 1)
+}
+/** The reading the Claude-Boy's dial shows; none once it is too old to be now. */
+const tellOutside = async ($: any): Promise<void> => {
+  const next = home === undefined || weather === null || Date.now() - weather.at > OLD_MS ? null : { temp: shown(weather.temp, weather.isMetric), isMetric: weather.isMetric }
+  const was = await read($, boyOutside)
+  if (was?.temp !== next?.temp || was?.isMetric !== next?.isMetric) await update($, boyOutside, () => next)
 }
 const setHome = async ($: any, city: string): Promise<string> => {
   if (city === '') return 'Type a city or ZIP code after it, such as: /deck home Chicago, or /deck home 60601'
@@ -1058,6 +1111,7 @@ const setHome = async ($: any, city: string): Promise<string> => {
     home = { name: String(hit.name), lat: Number(hit.latitude), lon: Number(hit.longitude), ...(hit.country_code ? { country: String(hit.country_code) } : {}) }
     await $.store.set('home', home)
     pageCache.clear()
+    if (await isBoyOn($)) void loadWeather($).catch(() => {})
     await refreshSlots($, true)
 
     return `Sky now shows sunrise, sunset and the weather for ${home.name}${hit.admin1 ? `, ${hit.admin1}` : ''}.`
@@ -1219,6 +1273,12 @@ const THEME_SETTINGS: Record<string, SettingRow[]> = {
     { label: 'Weather', options: [['Live', 'weather live'], ['Clear', 'weather clear'], ['Cloudy', 'weather cloudy'], ['Rain', 'weather rain'], ['Storm', 'weather storm']] },
     TOY,
     FIRE,
+  ],
+  claudeboy: [
+    { label: 'Light', options: [['Green', 'green'], ['Amber', 'amber'], ['Ice blue', 'blue'], ['Paper white', 'white'], ['Red', 'red']] },
+    { label: 'Frame', options: [['Glass', 'glass'], ['Metal case', 'case']] },
+    { label: 'Show', options: [['Fireworks', 'fireworks']] },
+    { label: 'Try', options: [['Busy', 'try busy'], ['Wait', 'try wait'], ['Trouble', 'try trouble']] },
   ],
   reef: [
     { label: 'Light', options: [['Follow the clock', 'clock'], ['Day', 'day'], ['Dusk', 'dusk'], ['Night', 'night']] },
@@ -1415,7 +1475,18 @@ const loadSkin = async ($: any, id: string): Promise<Skin | undefined> => {
   return skin
 }
 const calmed = new WeakSet<Skin>() // a frame kept from an earlier theme is not slowed twice
+// The Claude-Boy's pane is drawn whole by boy.tsx: its frame, its tabs and its pages, in the light and the frame chosen.
+const boySkin = async ($: any): Promise<Skin> => {
+  const boy = await readBoy($)
+  const key = boyKey(boy)
+  if (skinOf.key === key && skinOf.skin !== undefined) return skinOf.skin
+  const skin: Skin = { art: boyBack(boy), tint: boyTint(boy), isLight: false }
+  skinOf = { id: 'claudeboy', key, skin }
+
+  return skin
+}
 const readSkin = async ($: any, id: string): Promise<Skin | undefined> => {
+  if (id === 'claudeboy') return boySkin($)
   if (isRemix(id)) return remixSkin($, id)
   // Stadium's pane is the ground its scene is on, under a scoreboard between two banks of lights.
   const lit = STADIUM_TINTS[id]
@@ -1459,7 +1530,6 @@ const readSkin = async ($: any, id: string): Promise<Skin | undefined> => {
       // A terminal over the rain at the top of the pane, playing the sessions in data/terminal-sessions.json.
       if (ink !== undefined) skin.head = await $.fs.read(`${dir}/code-rain-head-${ink}.svg`)
       if (id === 'antfarm') skin.head = await $.fs.read(`${dir}/antfarm-head-${phase}.svg`)
-      if (id === 'reef') skin.head = await $.fs.read(`${dir}/reef-head.svg`)
       if (id === 'cutline') skin.head = await $.fs.read(`${dir}/cutline-head.svg`)
       if (id === 'patisserie') skin.head = await $.fs.read(`${dir}/patisserie-head.svg`)
     } catch {
@@ -1472,7 +1542,7 @@ const readSkin = async ($: any, id: string): Promise<Skin | undefined> => {
 }
 // A page's own colour, or the theme's tint over the scene: light where the page is drawn as a card, heavier ('cc') where
 // plain text sits straight on the scene.
-const paneTint = (color: string, isThemed: boolean, veil = '40'): string => (isThemed && skinOf.id === 'deckamp' ? `${clubNow().paint.night}f2` : isThemed ? `${skinOf.skin?.tint ?? color}${veil}` : color)
+const paneTint = (color: string, isThemed: boolean, veil = '40'): string => (isThemed && skinOf.id === 'claudeboy' ? CLEAR : isThemed && skinOf.id === 'deckamp' ? `${clubNow().paint.night}f2` : isThemed ? `${skinOf.skin?.tint ?? color}${veil}` : color)
 // On the Pâtisserie each card is piped: a raspberry-pink edge with a bead border of white icing inside it.
 const pipedEdge = (w: number, h: number, rx: number): string =>
   `<g fill="none"><rect x="2" y="2" width="${w - 4}" height="${h - 4}" rx="${rx}" stroke="#e9709c" stroke-width="2.4"/>` +
@@ -1563,6 +1633,10 @@ const themeOf = async ($: any, name: Name) => {
     const worn = await read($, ampPaint)
     return { ...theme, backdrop: { scene: 'deckamp', glass: { blur: 8, tint: worn?.night ?? ampGround, opacity: 0.55 } }, colors: worn === null ? SKIN_COLORS[skin] : ampColors(worn) }
   }
+  if (name === 'claudeboy') {
+    const { color } = await read($, boyPrefs)
+    return { ...theme, backdrop: { scene: 'claudeboy', glass: { blur: 8, tint: PHOSPHORS[color].ground, opacity: 0.6 } }, colors: CLAUDEBOY_COLORS[color] }
+  }
   if (name === 'paper') {
     const p = await read($, paperPrefs)
     return { ...theme, backdrop: { scene: 'paper', glass: { blur: 8, tint: paintOf(p.ink, p.shade).paper, opacity: 0.45 } }, colors: paperColors(p.ink, p.shade) }
@@ -1601,6 +1675,8 @@ const putOn = async ($: any, name: Name): Promise<{ isDrawn: boolean; reason?: s
   const paper = name === 'paper' ? await read($, paperPrefs) : undefined
   const set = name === 'patisserie' ? await setPastry($, look) : paper !== undefined ? await setStyled($, look, paperStyle(paper.ink, paper.shade)) : await $.theme.set(look)
   await hear($, name)
+  // the hour and the temperature on its two dials
+  if (name === 'claudeboy') void tickClock($).then(() => loadWeather($)).catch(() => {})
 
   return set
 }
@@ -1614,10 +1690,11 @@ const pickLook = async ($: any, name: Name): Promise<{ isDrawn: boolean; reason?
 
   return putOn($, name)
 }
-/** The DECKAMP show, if that is the theme that stands now. */
+/** The jackpot of DECKAMP or the Claude-Boy, if one of them is the theme that stands now. */
 const celebrate = async ($: any, what: string): Promise<boolean> => {
-  if ((await chosen($)) !== 'deckamp' || (await read($, hasOther))) return false
-  // The ribbons play it themselves (ribbons/scene.ts), so the theme is neither set nor cleared.
+  const on = await chosen($)
+  if ((on !== 'deckamp' && on !== 'claudeboy') || (await read($, hasOther))) return false
+  // The scene plays it itself (ribbons/scene.ts, claudeboy/scene.ts), so the theme is neither set nor cleared.
   const at = Date.now()
   await update($, won, () => ({ what: what.replace(/[*_`]/g, '').trim().slice(0, 44) || 'Nicely done', at }))
   isWin = true
@@ -2348,7 +2425,7 @@ const searchMusic = async ($: any, words: string): Promise<void> => {
 
 /** Turns to a page of the Deck's menu; the inbox is a pane of its own. */
 const openPage = async ($: any, k: string): Promise<void> => {
-  if (k === 'inbox') await $.command.run({ command: 'inbox', args: '' })
+  if (k === 'inbox' && skinOf.id !== 'claudeboy') await $.command.run({ command: 'inbox', args: '' })
   else await update($, paneKind, () => k)
 }
 /** PL folds the list away and opens it, and a new thread's Deck finds it as it was left. */
@@ -2361,7 +2438,7 @@ const lineOf = (all: Found[]): SongList => ({ title: tab === 'search' ? 'Found s
 const pressPlayer = async ($: any, element: string, atX: number, atY: number): Promise<void> => {
   const [, page] = /^(?:crew|page)-([a-z]+)$/.exec(element) ?? []
   if (page !== undefined) return openPage($, page)
-  const [x, y] = ampPack === undefined ? [atX, atY] : skinPlace(element, atX, atY)
+  const [x, y] = ampPack === undefined || skinOf.id === 'claudeboy' ? [atX, atY] : skinPlace(element, atX, atY)
   const [, kind = '', id = ''] = /^(press|track|tab|band)-(.+)$/.exec(element) ?? []
   const [, what = '', which = ''] = /^(go|open|song|next)-(.+)$/.exec(id) ?? []
   const show = async (next: string): Promise<void> => {
@@ -2441,15 +2518,110 @@ const pressPlayer = async ($: any, element: string, atX: number, atY: number): P
   void hearNext($).catch(() => {})
 }
 
+// ---- What the Claude-Boy shows round the pages and on two of its own: the gauges of Status, the Radio, the tabs and the foot.
+const boyNeed = async ($: any): Promise<number> => (hasInbox ? (await read($, inboxItems)).filter(i => i.label === 'needs-reply' || i.label === 'needs-action').length : 0)
+const boyStatusNow = async ($: any): Promise<StatusNow> => {
+  const u = await read($, usage)
+  const now = await $.clock.now()
+  const ends = (l: DeckLimit | undefined): number => (l?.resetsAt === undefined ? NaN : new Date(l.resetsAt).getTime())
+  const share = (l: DeckLimit | undefined, ms: number): number => (Number.isNaN(ends(l)) ? -1 : Math.max(0, Math.min(1, (ends(l) - now) / ms)))
+  const leftOf = (l: DeckLimit): number => Math.max(0, 100 - l.percentUsed)
+  const week = u?.limits.find((l: DeckLimit) => l.kind === 'seven_day')
+  const hours = u?.limits.find((l: DeckLimit) => l.kind === 'five_hour')
+  const today = week === undefined ? null : pace(week.percentUsed, week.resetsAt, now)
+  const until = resets(week?.resetsAt, now).trim()
+  const isOver = today !== null && today.left < 0
+  const isTrouble = (await read($, pastryTrouble)) > 0
+
+  return {
+    week: week === undefined ? null : { left: leftOf(week), even: share(week, 7 * 86400000) }, hours: hours === undefined ? null : { left: leftOf(hours), even: share(hours, 5 * 3600000) },
+    today: today === null ? null : { left: Math.abs(today.left), share: DAILY, isOver }, full: u?.contextPercent ?? null, helpers: await read($, reefHelpers),
+    line: [until === '' ? '' : `RESETS ${until.toUpperCase()}`, isTrouble ? 'A STEP FAILED' : isOver ? 'OVER PACE' : week === undefined ? 'NO READING YET' : 'ALL WELL'].filter(x => x !== '').join(' · '), warn: '',
+    mood: isTrouble ? 'failed' : (await read($, busy)) > 0 ? 'busy' : (await boyNeed($)) > 0 ? 'asks' : (await read($, pastryWait)) > 0 ? 'done' : 'rests',
+  }
+}
+/** What each page has to say today, in a line. */
+const boyToday = async ($: any, list: readonly DeckSlot[]): Promise<StatusLine[]> => {
+  const of = (kind: DeckSlot['kind']): DeckSlot | undefined => list.find(one => one.kind === kind)
+  const now = new Date()
+  const next = of('calendar')?.agenda?.events.find(ev => new Date(ev.start).getTime() > now.getTime())
+  const at = next === undefined ? now : new Date(next.start)
+  const need = await boyNeed($)
+  const [event, word, quote] = [of('onthisday')?.events?.[0], of('word')?.entry?.word, of('inspiration')?.quote?.who]
+  const out = await read($, boyOutside)
+  const day = at.toDateString() === now.toDateString() ? '' : `${dayName(at, now)}, `
+  const line = (page: string, name: string, text: string, isLoud = false): StatusLine => ({ page, name, text, isLoud })
+
+  return [
+    ...(hasInbox ? [line('inbox', 'Inbox', need === 0 ? 'Nothing needs you' : `${need} need${need === 1 ? 's' : ''} you`, need > 0)] : []),
+    ...(of('calendar')?.agenda === undefined ? [] : [line('calendar', 'Calendar', next === undefined ? 'Nothing booked' : `${day}${/T00:00/.test(next.start) ? '' : `${timeOf(at)} `}${next.title}`)]),
+    line('sky', 'Sky', home === undefined ? 'Set your city or ZIP code' : out === null || weather === null ? home.name : `${out.temp}°, ${wordOf(weather.code, weather.isDay, weather.gust).toLowerCase()}`),
+    ...(event === undefined ? [] : [line('onthisday', 'This Day', `${event.year}: ${event.text}`)]),
+    ...(word === undefined ? [] : [line('word', 'Word', word)]),
+    ...(quote === undefined ? [] : [line('inspiration', 'Quote', quote)]),
+  ]
+}
+const boyHeard = () => ({ id: song?.id ?? '', name: song?.name ?? '', artist: song?.artist ?? '', isPlaying: song?.isPlaying === true, at: song === undefined ? 0 : secondsIn(song, Date.now()), length: song?.length ?? 0, volume: song?.volume ?? 0, isShuffled: song?.isShuffled === true, source: source ?? 'apple', note: musicNote !== '' ? musicNote : findNote })
+const boyRadioPage = ($: any, ui: any, boy: Boy): any => {
+  const { rows, now } = tab === 'songs' ? songsNow() : { rows: musicRows(), now: `song-${song?.id ?? ''}` }
+
+  return boyRadio(ui, boy.p, { now: boyHeard(), tab, rows, row: now, onSearch: (words: string) => void searchMusic($, words) })
+}
+const boyFrame = async ($: any): Promise<{ tabs: BoyTab[]; now: string; foot: FootNow }> => {
+  const list = await read($, slots)
+  const want = await read($, paneKind)
+  const turn = list.length === 0 ? undefined : list[(((await read($, slotIndex)) % list.length) + list.length) % list.length]
+  const day = list.find(one => one.kind === want)?.kind ?? turn?.kind ?? 'sky'
+  const now = want === 'radio' ? tab : ['status', 'inbox', 'themes', 'scene'].includes(want) ? want : list.length === 0 ? '' : day
+  const page = (k: string, name: string, count = 0) => ({ k, name, count, isOff: false, press: `page-${k}` })
+  const data = (k: DeckSlot['kind'], name: string) => ({ ...page(k, name), isOff: !list.some(one => one.kind === k) })
+  const list3 = (k: string, name: string) => ({ ...page(k, name), press: `tab-${k}` })
+  const need = await boyNeed($)
+  const week = (await read($, usage))?.limits.find((l: DeckLimit) => l.kind === 'seven_day')
+  const heard = boyHeard()
+
+  return {
+    now,
+    tabs: [
+      { id: 'status', name: 'STATUS', press: 'crew-status', count: need, pages: [page('status', 'Gauges'), ...(hasInbox ? [page('inbox', 'Inbox', need)] : [])] },
+      { id: 'today', name: 'DATA', press: `crew-${day}`, count: 0, pages: [data('onthisday', 'This Day'), data('word', 'Word'), data('inspiration', 'Quote'), data('calendar', 'Calendar'), data('sky', 'Sky')] },
+      // the player needs a Mac's Music or Spotify app
+      ...(isMac === false ? [] : [{ id: 'radio', name: 'RADIO', press: 'crew-radio', count: 0, pages: [list3('songs', 'Songs'), list3('lists', 'Playlists'), list3('search', 'Search')] }]),
+      { id: 'look', name: 'LOOK', press: 'crew-themes', count: 0, pages: [page('themes', 'Themes'), page('scene', 'Scene')] },
+    ],
+    foot: {
+      page: want, isWorking: (await read($, busy)) > 0, waiting: need, isFault: (await read($, pastryTrouble)) > 0, week: week === undefined ? null : Math.max(0, 1 - week.percentUsed / 100),
+      volume: song === undefined ? null : heard.volume / 100, part: heard.length > 0 ? Math.min(1, heard.at / heard.length) : 0,
+    },
+  }
+}
+
 const drawPage = async ($: any, e: any, isThemed: boolean): Promise<any> => {
-  const ui = $.ui.resolve(e)
+  const raw = $.ui.resolve(e)
+  // the Claude-Boy's pages are drawn on its glass, inside its own frame
+  const boy = isThemed && skinOf.id === 'claudeboy' && 'Client' in raw ? await readBoy($) : undefined
+  const ui: any = boy === undefined ? raw : boyUi(raw, boy.p)
+  const PAD = boy === undefined ? 2 : 4
   const { Box, Text, Link, Markdown } = ui
   const Svg = 'Svg' in ui ? ui.Svg : undefined // the terminal has no vector element; it gets the text version
   const Input = 'Input' in ui ? (ui as any).Input : undefined
   const list = await read($, slots)
+  if (boy !== undefined) {
+    // its own pages need none of the day's
+    await read($, bakeRev)
+    const kind = await read($, paneKind)
+    if (kind === 'radio' && isMac !== false) return boyRadioPage($, ui, boy)
+    if (kind === 'status') return <Box flexDirection="column" rowGap={0.5} paddingBottom={1}>{[boyStatus(ui, boy.p, await boyStatusNow($)), boyLines(ui, boy.p, await boyToday($, list))]}</Box>
+    if (kind === 'inbox' && hasInbox) {
+      // the Inbox plugin draws it, with its own buttons; an older one has no such page
+      const drawn = await ($.ui as any).render({ plugin: 'inbox', component: 'page', props: { place: 'deck' } }).catch(() => undefined)
+
+      return <Box flexDirection="column" paddingBottom={1}>{inset(ui, 'p-inbox', drawn?.type === 'Box' ? repaint(boy.p, drawn) : <Text>The Inbox needs an update to open here. Until then, /inbox opens it.</Text>)}</Box>
+    }
+  }
   if (list.length === 0) {
     return (
-      <Box flexDirection="column" padding={2}>
+      <Box flexDirection="column" padding={PAD}>
         <Text dimColor>Nothing loaded yet. Try /deck refresh.</Text>
       </Box>
     )
@@ -2523,12 +2695,12 @@ const drawPage = async ($: any, e: any, isThemed: boolean): Promise<any> => {
       {playerMenu(ui, list, pageNow, want !== '', words => void searchMusic($, words), groups.flatMap(one => one.pages).find(one => one.k === pageNow)?.name)}
     </Box>
   )
-  const tabs = isPlayer ? deckamp() : ownMenu
+  const tabs = boy !== undefined ? null : isPlayer ? deckamp() : ownMenu
   // The staged pages: a scene with little Claude and a friend on top, cards below. DECKAMP has them where it has its player.
   const isStaged = Svg !== undefined && !(isThemed && skinOf.id === 'deckamp' && kit === undefined)
-  const stageLook = { isThemed, isLight: isThemed && skinOf.skin?.isLight === true, kit }
+  const stageLook = { isThemed, isLight: isThemed && skinOf.skin?.isLight === true, kit, isNarrow: boy !== undefined }
   const onStage = (kind: StageKind, kids: any[]): any => (
-    <Box flexDirection="column" padding={2} rowGap={1.25} backgroundColor={paneTint(TONES[kind].ground, isThemed)} minHeight="100%">
+    <Box flexDirection="column" padding={PAD} rowGap={1.25} backgroundColor={paneTint(TONES[kind].ground, isThemed)} minHeight="100%">
       {tabs}
       {kids}
     </Box>
@@ -2585,9 +2757,11 @@ const drawPage = async ($: any, e: any, isThemed: boolean): Promise<any> => {
         </Button>
       )
     const after = REEF_LIGHTS[(REEF_LIGHTS.indexOf(p.light) + 1) % REEF_LIGHTS.length] ?? 'clock'
+    const view = tankScene(await tankNow($))
     return (
       <Box flexDirection="column" padding={2} rowGap={2}>
         {tabs}
+        <Svg source={calm(view.source)} alt="Tiny Claude in the tank, and his friend looking in" width={340} height={view.height} />
         <Svg source={card.source} alt={card.alt} width={340} />
         <Box flexDirection="column">
           {row('feed', 'Feed the fish', tankTile('feed', 'Feed the fish', isFeeding ? 'dinner is served' : '', isFeeding), () => void feedReef($))}
@@ -2598,6 +2772,7 @@ const drawPage = async ($: any, e: any, isThemed: boolean): Promise<any> => {
     )
   }
   if (special === 'scene') {
+    if (boy !== undefined) return boyScene(ui, boy.p)
     return (
       <Box flexDirection="column" padding={2}>
         {tabs}
@@ -2634,7 +2809,7 @@ const drawPage = async ($: any, e: any, isThemed: boolean): Promise<any> => {
     if (themeAdmin && rows !== undefined) {
       const S = (label: string, args: string): string => `[${label}](https://deck.local/set/${encodeURIComponent(now)}/${encodeURIComponent(args)})`
       return (
-        <Box flexDirection="column" padding={2} rowGap={2} backgroundColor={tint} minHeight="100%">
+        <Box flexDirection="column" padding={PAD} rowGap={2} backgroundColor={tint} minHeight="100%">
           {tabs}
           <Box flexDirection="row" justifyContent="center">
             <Markdown key="theme-back" text={`${L('‹ All themes', 'back')}   ·   **⚙️ ${nowTitle} settings**`} onLinkPress={press} />
@@ -2728,6 +2903,7 @@ const drawPage = async ($: any, e: any, isThemed: boolean): Promise<any> => {
     const m = moon()
     const sun = home === undefined ? null : sunTimes(home.lat, home.lon)
     void loadWeather($).catch(() => {})
+    if (boy !== undefined) return boySky(ui, boy.p, { ...m, phase: Math.round(m.phase * 100) / 100 }, sun, home?.name ?? '', weather, isAskingWeather, new Date(), () => void loadWeather($, true).catch(() => {}), askHome('sky-home'))
     if (isStaged) return onStage('sky', drawSky(ui, stageLook, { ...m, phase: Math.round(m.phase * 100) / 100 }, sun, home?.name ?? '', weather, isAskingWeather, new Date(), () => void loadWeather($, true).catch(() => {}), askHome('sky-home')))
 
     return (
@@ -2746,6 +2922,7 @@ const drawPage = async ($: any, e: any, isThemed: boolean): Promise<any> => {
   // Calendar: the planner page.
   if (s.kind === 'calendar' && Svg !== undefined && s.agenda !== undefined && (isStaged || s.agenda.events.length > 0)) {
     const agenda = s.agenda
+    if (boy !== undefined) return boyCalendar(ui, boy.p, agenda, new Date())
     if (isStaged) return onStage('calendar', drawCalendar(ui, stageLook, agenda, new Date()))
     const page = calSvg(agenda)
 
@@ -2762,6 +2939,7 @@ const drawPage = async ($: any, e: any, isThemed: boolean): Promise<any> => {
   // Inspiration: the quotation page.
   if (s.kind === 'inspiration' && Svg !== undefined && s.quote !== undefined) {
     const quote = s.quote
+    if (boy !== undefined) return boyQuote(ui, boy.p, quote, () => void nextQuote($))
     if (isStaged) return onStage('inspiration', drawQuote(ui, stageLook, quote, () => void nextQuote($)))
     const made = () => quoteSvg(quote)
     const page = daily('inspiration', made)
@@ -2779,6 +2957,7 @@ const drawPage = async ($: any, e: any, isThemed: boolean): Promise<any> => {
   // Word of the Day: the dictionary page, then a link to the full entry.
   if (s.kind === 'word' && Svg !== undefined && s.entry !== undefined) {
     const entry = s.entry
+    if (boy !== undefined) return boyWord(ui, boy.p, s, entry)
     if (isStaged) return onStage('word', drawWord(ui, stageLook, s, entry))
     const made = () => wordSvg(entry)
     const page = daily('word', made)
@@ -2799,6 +2978,7 @@ const drawPage = async ($: any, e: any, isThemed: boolean): Promise<any> => {
   // On This Day is drawn too: the almanac page, then the same events as links to read more.
   if (s.kind === 'onthisday' && Svg !== undefined && s.events !== undefined && s.events.length > 0) {
     const events = s.events
+    if (boy !== undefined) return boyDay(ui, boy.p, events, new Date())
     if (isStaged) return onStage('onthisday', drawDay(ui, stageLook, events, new Date()))
     const made = () => otdSvg(events)
     const page = daily('onthisday', made)
@@ -2823,7 +3003,7 @@ const drawPage = async ($: any, e: any, isThemed: boolean): Promise<any> => {
   }
 
   return (
-    <Box flexDirection="column" padding={2} rowGap={2} backgroundColor={paneTint(KIND[s.kind].bg, isThemed, 'cc')} minHeight="100%">
+    <Box flexDirection="column" padding={PAD} rowGap={2} backgroundColor={paneTint(KIND[s.kind].bg, isThemed, 'cc')} minHeight="100%">
       {tabs}
       <Box flexDirection="column" rowGap={1}>
         <Text size="footnote" color={ink(BLUE, isThemed && skinOf.skin?.isLight === true)} bold>
@@ -3202,6 +3382,45 @@ const run_reef = async ($: any, e: { args: string }): Promise<any> => {
   return answer($, 'reef', e.args)
 }
 
+const run_claudeboy = async ($: any, e: { args: string }): Promise<any> => {
+  const words = e.args.trim().toLowerCase().split(/\s+/).filter(Boolean)
+  const [first, second] = words
+  if (first === 'fireworks') {
+    if (!(await isBoyOn($))) return { text: 'Type /claudeboy first.' }
+    await fireworksShow($)
+    return { text: 'Rings of light over the valley.' }
+  }
+  if (first === 'try') {
+    if (second !== 'busy' && second !== 'wait' && second !== 'trouble') return { text: 'Try busy, wait or trouble.' }
+    const up = (await isBoyOn($)) ? undefined : await answer($, 'claudeboy', '')
+    // a try stands alone: the mood the session is really in comes back with the next turn
+    await update($, busy, () => (second === 'busy' ? 1 : 0))
+    await update($, pastryWait, () => (second === 'wait' ? Date.now() : 0))
+    await update($, pastryTrouble, () => (second === 'trouble' ? 1 : 0))
+    const what = second === 'busy' ? 'The pulse runs quickly: this is how it looks while Claude works.' : second === 'wait' ? 'The pulse slows and the amber lamp breathes: it is your turn.' : 'The picture leans and dims: a step has failed.'
+    return { text: `${up === undefined || up.text === 'Claude-Boy is on.' ? '' : `${up.text} `}${what} It ends with your next message.` }
+  }
+  const next = { ...(await read($, boyPrefs)) }
+  const said: string[] = []
+  for (const word of words.filter(one => one !== 'off')) {
+    const color = ({ ice: 'blue', paper: 'white' } as Record<string, string>)[word] ?? word
+    const style = word === 'metal' ? 'case' : word
+    if (isPhosphor(color)) next.color = color
+    else if (isPhosphorStyle(style)) next.style = style
+    else said.push(word)
+  }
+  if (said.length > 0) return { text: `The Claude-Boy does not know "${said.join(' ')}". It takes green, amber, blue, white or red; glass or case; try busy, wait or trouble; fireworks; off.` }
+  if (words.includes('off') || words.length === 0) return answer($, 'claudeboy', e.args)
+  await update($, boyPrefs, () => next)
+  await $.store.set(BOY_PREFS, JSON.stringify(next))
+  const done = await answer($, 'claudeboy', '')
+  // a pane that is up takes the new light at once
+  if ((await $.ui.panes()).some((pane: any) => pane.id === SLOT_PANE && pane.isShown)) await openPane($)
+  await update($, bakeRev, n => n + 1)
+
+  return { text: `${done.text} ${PHOSPHOR_WORDS[next.color]}, ${next.style === 'case' ? 'in the metal case' : 'plain glass'}.` }
+}
+
 const run_cutline = async ($: any, e: { args: string }): Promise<any> => {
   const [first, second] = e.args.trim().toLowerCase().split(/\s+/)
   if (first === 'toy' && (second === 'on' || second === 'off')) {
@@ -3254,6 +3473,7 @@ const run_vegas = async ($: any, e: { args: string }): Promise<any> => {
   return answer($, 'vegas', e.args)
 }
 const runOwn = async ($: any, command: string, args: string): Promise<{ text?: string } | undefined> => {
+  if (command === 'claudeboy') return run_claudeboy($, { args })
   if (command === 'deckamp') return run_deckamp($, { args })
   if (command === 'code-rain') return run_code_rain($, { args })
   if (command === 'frozen') return run_frozen($, { args })
@@ -3295,14 +3515,15 @@ export const register: Register = on => {
       name: 'deck',
       description: 'Opens the Deck. Also: /deck home <city>, refresh, shuffle, next, strip, off; diag checks why a theme shows nothing.',
     })
-    for (const look of Object.values(LOOKS).filter(one => !['vegas', 'frozen', 'googie', 'code-rain', 'deckamp', 'antfarm', 'cutline', 'reef', 'patisserie', 'paper', 'aurora', 'ember', 'semicolony', 'sparkle'].includes(one.command))) await reg($, { name: look.command, description: `${look.title} behind the chat. Add "off" to turn it off.` })
+    for (const look of Object.values(LOOKS).filter(one => !['claudeboy', 'vegas', 'frozen', 'googie', 'code-rain', 'deckamp', 'antfarm', 'cutline', 'reef', 'patisserie', 'paper', 'aurora', 'ember', 'semicolony', 'sparkle'].includes(one.command))) await reg($, { name: look.command, description: `${look.title} behind the chat. Add "off" to turn it off.` })
+    await reg($, { name: 'claudeboy', description: 'Claude-Boy behind the chat: the glowing screen of an old wrist instrument, its pulse quick while Claude works, with the Deck, the strip and the little Claude to match. Also: a light (green, amber, blue, white, red); glass or case; try busy, wait or trouble; fireworks; off.', argumentHint: '[green|amber|blue|white|red|glass|case|fireworks|off]' })
     await reg($, { name: 'deckamp', description: 'DECKAMP: slow ribbons of light behind the chat that drift with the song playing, and the Deck as the player. Also: a skin (classic, sunset, glacier, ember); off.', argumentHint: '[classic|sunset|glacier|ember|off]' })
     await reg($, { name: 'aurora', description: 'Aurora Borealis behind the chat: northern lights, brighter while Claude works, a falling star when it is your turn. Also: original or remix; a colour (classic, pink, violet, cyan, amber, green); fireworks; off.', argumentHint: '[original|remix|classic|pink|violet|cyan|amber|green|fireworks|off]' })
     await reg($, { name: 'ember', description: 'Ember Hearth behind the chat: Original, a warm glow with embers rising, or Remix, a fireplace with a sleeping cat. Also: original or remix; a colour (classic, pink, violet, cyan, amber, green); fireworks; off.', argumentHint: '[original|remix|classic|pink|violet|cyan|amber|green|fireworks|off]' })
     await reg($, { name: 'semicolony', description: 'Semicolony behind the chat: a specimen sheet where code punctuation lives as small creatures, in focus under a loupe at your pointer. Also: a colour (classic, pink, violet, cyan, amber, green); fireworks; off.', argumentHint: '[classic|pink|violet|cyan|amber|green|fireworks|off]' })
     await reg($, { name: 'sparkle', description: 'Sea Sparkle behind the chat: Original, a linocut night sea whose plankton glows where your pointer stirs it, or Remix, a moonlit cove. Also: original or remix; a colour (classic, pink, violet, cyan, amber, green); fireworks; off.', argumentHint: '[original|remix|classic|pink|violet|cyan|amber|green|fireworks|off]' })
     await reg($, { name: 'fireworks', description: 'The win show for the theme that is on: fireworks, sprinkles on the Pâtisserie, petals on Pressed Paper, food on the Reef Tank, the jackpot on DECKAMP.' })
-    await reg($, { name: 'jackpot', description: 'The DECKAMP jackpot show. Add what was won.' })
+    await reg($, { name: 'jackpot', description: 'The jackpot show of DECKAMP and the Claude-Boy. Add what was won.' })
     await reg($, { name: 'code-rain', description: 'Code Rain behind the chat. Also: a colour (green, red, cyan, amber, violet, pink); a pace (calm, steady, urgent); columns (thin, narrow, medium, wide); toy on or off; fireworks; off.', argumentHint: '[green|red|cyan|amber|violet|calm|steady|urgent|toy off|fireworks|off]' })
     await reg($, { name: 'frozen', description: 'The Frozen Lake behind the chat. Also: dawn, day, dusk, night or auto; toy on or off; fireworks; off.', argumentHint: '[dawn|day|dusk|night|auto|toy off|fireworks|off]' })
     await reg($, { name: 'antfarm', description: 'The Ant Farm behind the chat: the colony digs new tunnels in real time, faster while Claude works, and a queen lays eggs as the day goes on. A new colony each day. Also: new; dawn, day, dusk, night or auto; weather clear, cloudy, rain, storm or live; toy on or off; fireworks; off.', argumentHint: '[new|dawn|day|dusk|night|auto|weather storm|toy off|fireworks|off]' })
@@ -3319,12 +3540,22 @@ export const register: Register = on => {
     await loadPastry($)
     await loadPaper($)
     await loadReef($)
+    await loadBoy($)
     await loadRemix($)
     await loadRain($)
     await loadAmp($)
     ampGround = PAINTS[await read($, amp)].ground
     await tickClock($)
     $.clock.every(5 * 60_000, () => void tickClock($))
+    // The Claude-Boy tells the hour to the minute, and the temperature where you are; its Deck has a clock of its own.
+    $.clock.every(20_000, async () => {
+      if (await isBoyOn($)) await tickClock($)
+    })
+    $.clock.every(60_000, async () => {
+      if (!(await isBoyOn($))) return
+      await loadWeather($)
+      if (await read($, isDeckOpen)) await update($, bakeRev, n => n + 1)
+    })
     void readSky($)
     $.clock.every(15 * 60_000, () => void readSky($))
     $.clock.every(5 * 60_000, () => void setPhase($))
@@ -3368,14 +3599,19 @@ export const register: Register = on => {
       void (async () => {
         // DECKAMP behind the chat follows the song even with the Deck closed.
         const isAmpOn = (await read($, themeNow)) === 'deckamp'
-        if (line === undefined && skinOf.id !== 'deckamp' && !isAmpOn) return
+        // The Claude-Boy has a radio: it listens while that page is up, and with the knobs of the metal case on any page.
+        const isRadioUp = (await read($, paneKind)) === 'radio'
+        const isRadioOn = skinOf.id === 'claudeboy' && (isRadioUp || skinOf.key.endsWith('-case'))
+        if (line === undefined && skinOf.id !== 'deckamp' && !isAmpOn && !isRadioOn) return
         const isPaneUp = (await $.ui.panes()).some(pane => pane.id === SLOT_PANE && pane.isShown)
         if (line === undefined && !isAmpOn && !isPaneUp) return
         // The ribbons behind the chat take the skin's colours, once the pane has read which one is on.
         if (skinsRead !== undefined) await skinsRead.then(() => tellPaint($)).catch(() => {})
         await loadSource($)
         await hearMusic($, readNow(), line === undefined)
-        if (isPaneUp) void hearNext($).catch(() => {})
+        if (isPaneUp && (!isRadioOn || isRadioUp)) void hearNext($).catch(() => {})
+        // the song's place moves on
+        if (isRadioOn && isRadioUp && isPaneUp && song?.isPlaying === true) await update($, bakeRev, n => n + 1)
         // The next song starts as this one ends, not at the next look.
         const left = song === undefined || !song.isPlaying || song.length === 0 ? 99 : song.length - secondsIn(song, Date.now())
         if (line !== undefined && left < 5 && !isEnding) {
@@ -3403,7 +3639,13 @@ export const register: Register = on => {
     const skin = 'Svg' in ui ? await loadSkin($, await read($, themeNow)) : undefined
     const page = await drawPage($, e, skin !== undefined)
     if (skin === undefined || !('Svg' in ui)) return page
+    if (skinOf.id === 'claudeboy' && 'Client' in ui) {
+      const { tabs, now, foot } = await boyFrame($)
+
+      return boyPane(ui, await readBoy($), e.props.bodyColumns ?? 46, tabs, now, page, foot)
+    }
     const { Box, Svg } = ui
+    const head = skinOf.id === 'reef' ? await tankTopNow($) : skin.head
 
     return (
       <Box flexDirection="column" minHeight="100%" overflow="hidden" backgroundColor={skin.tint}>
@@ -3412,9 +3654,9 @@ export const register: Register = on => {
             <Svg source={skin.art} alt="" />
           </Box>
         </Box>
-        {skin.head === undefined ? null : (
+        {head === undefined ? null : (
           <Box flexShrink={0}>
-            <Svg source={skin.head} alt={skinOf.id === 'patisserie' ? 'The Deck on a pastry shop’s plaque under a striped awning' : skinOf.id === 'paper' ? 'The Deck on a label of handmade paper, a pressed sprig in its corner' : skinOf.id === 'reef' ? 'A little aquarium set into the cabinet, under its lamp' : skinOf.id === 'stadium' ? 'The Deck on a scoreboard between two banks of stadium lights' : isRemix(skinOf.id) ? `The Deck's header over ${LOOKS[skinOf.id].title}` : 'A terminal typing to itself over the code rain'} />
+            <Svg source={head} alt={skinOf.id === 'patisserie' ? 'The Deck on a pastry shop’s plaque under a striped awning' : skinOf.id === 'paper' ? 'The Deck on a label of handmade paper, a pressed sprig in its corner' : skinOf.id === 'reef' ? 'A little aquarium on top of the Deck: tiny Claude in a diving helmet swims with the fish, and a friend on the hood feeds them' : skinOf.id === 'stadium' ? 'The Deck on a scoreboard between two banks of stadium lights' : isRemix(skinOf.id) ? `The Deck's header over ${LOOKS[skinOf.id].title}` : 'A terminal typing to itself over the code rain'} />
           </Box>
         )}
         <Box flexDirection="column" flexShrink={0}>
@@ -3585,6 +3827,22 @@ export const register: Register = on => {
         </Shader>
       )
     }
+    // Claude-Boy: the glass, the valley, the pulse and the two dials; where no shader plays, the glass at rest.
+    if (e.props.scene === 'claudeboy') {
+      const p = await read($, boyPrefs)
+      const still = <Svg isInteractive alt={LOOKS.claudeboy.alt} source={boyStill(p)} />
+      if (Shader === undefined) return still
+      const outside = await read($, boyOutside)
+      const knobs = phosphorKnobs({
+        style: p.style, isDeckOpen: deck === 1, busy: (await read($, busy)) > 0, waiting: (await read($, pastryWait)) > 0, trouble: (await read($, pastryTrouble)) > 0,
+        isWin: fw === 1 || isWonNow(await read($, won)), at: await read($, clockAt), temp: outside?.temp ?? null, isMetric: outside?.isMetric === true,
+      })
+      return (
+        <Shader module="./claudeboy/scene.ts" values={knobs}>
+          {still}
+        </Shader>
+      )
+    }
     // Cutline: the riders duel on the GPU over the empty arena; where no shader plays, the arena's own two-rider loop.
     if (e.props.scene === 'cutline' && Shader !== undefined) {
       return (
@@ -3641,6 +3899,7 @@ export const register: Register = on => {
     return { sections: [...composed.sections, RULE] }
   })
 
+  on('command.run', { command: 'claudeboy' }, ($, e) => quick($, run_claudeboy($, e), 'claudeboy', e.args))
   on('command.run', { command: 'deckamp' }, ($, e) => quick($, run_deckamp($, e), 'deckamp', e.args))
   on('command.run', { command: 'code-rain' }, ($, e) => quick($, run_code_rain($, e), 'code-rain', e.args))
   on('command.run', { command: 'frozen' }, ($, e) => quick($, run_frozen($, e), 'frozen', e.args))
@@ -3701,7 +3960,7 @@ export const register: Register = on => {
     }
   })
   on('command.run', { command: 'jackpot' }, async ($, e) => ({
-    text: (await celebrate($, e.args)) ? 'Jackpot!' : 'The jackpot show is for the DECKAMP theme. Type /deckamp first.',
+    text: (await celebrate($, e.args)) ? 'Jackpot!' : 'The jackpot show is for DECKAMP and the Claude-Boy. Type /deckamp or /claudeboy first.',
   }))
   // A newer pick for the project stands.
   on('command.run', { command: 'custom-theme' }, ($, e, next) => {

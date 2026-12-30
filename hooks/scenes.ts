@@ -58,6 +58,10 @@ export const HATS: Record<Hat, string> = {
   cap: P('M9 8.6L12.4 3.8c2.6-.9 5.4.8 6.6 4.8z', '#5d74b8') + R(8.4, 8, 11.2, 1.3, '#e9edf8') + C(12, 3.8, 1.1, '#e9edf8'),
 }
 export type Pose = { wear?: string; k?: number; hat?: Hat; face?: Face; tilt?: number; holds?: string; hasLegs?: boolean; up?: '' | 'l' | 'r' | 'lr' }
+// A costume with sleeves of its own says where they come and in what colors; his bare arms then stay out of the drawing.
+export const sleeves = (color: string, band: string): string => `[sleeves ${color} ${band}]`
+const SLEEVES = /\[sleeves (\S+) (\S+)\]/
+const sleeve = (x: number, isUp: boolean, color: string, band: string): string => (isUp ? R(x < 14 ? x - 0.8 : x + 0.6, 12.2, 2.4, 4.6, color, 'rx=".6"') + R(x < 14 ? x - 0.8 : x + 0.6, 14.2, 2.4, 0.6, band) : R(x, 15.4, 2.4, 3, color, 'rx=".6"') + R(x, 17, 2.4, 0.6, band))
 export const figure = (who: 'claude' | 'pal', x: number, y: number, pose: Pose = {}): string => {
   const { wear, k = 3, hat = who === 'claude' ? 'lead' : 'pal', face = 'busy', tilt = 0, holds = '', hasLegs = true, up = '' } = pose
   const [body, shade, cheek] = who === 'claude' ? ['#d97757', '#b95c3f', '#f4a68f'] : ['#4fb8ac', '#33877e', '#a9ecdf']
@@ -71,8 +75,8 @@ export const figure = (who: 'claude' | 'pal', x: number, y: number, pose: Pose =
     (hasLegs ? [9, 11.8, 14.8, 17.6].map(at => R(at, 17, 1.4, 2.6, shade)).join('') : '') +
     R(9, 8, 10, 1, body) + R(8, 9, 12, 7.2, body) + R(8, 16.2, 12, 0.9, shade) + R(9.2, 13.9, 1.7, 0.9, cheek) + R(17.1, 13.9, 1.7, 0.9, cheek) +
     eyes +
-    R(6.2, up.includes('l') ? 8.4 : 11.6, 1.8, 2.8, body) + R(20, up.includes('r') ? 8.4 : 11.6, 1.8, 2.8, body) +
-    (wear ?? HATS[hat]) + holds // a theme brings its own costumes (kits.ts)
+    (wear !== undefined && SLEEVES.test(wear) ? '' : R(6.2, up.includes('l') ? 8.4 : 11.6, 1.8, 2.8, body) + R(20, up.includes('r') ? 8.4 : 11.6, 1.8, 2.8, body)) +
+    (wear ?? HATS[hat]).replace(SLEEVES, (_, color: string, band: string) => sleeve(5.2, up.includes('l'), color, band) + sleeve(20.6, up.includes('r'), color, band)) + holds // a theme brings its own costumes (kits.ts)
 
   return `<g transform="translate(${n(x)} ${n(y)})${tilt === 0 ? '' : ` rotate(${tilt})`} scale(${k}) translate(-14 -19.6)"><g class="${face === 'rests' ? 'still' : who === 'claude' ? 'hop' : 'hop b'}">${inside}</g></g>`
 }

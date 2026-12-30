@@ -14,7 +14,7 @@ import type { Pose } from './pal'
 import type { ScoreGame, Scores, SideDays, SideParts, SideWork } from '../types'
 
 // The Sidekick: a little Claude to the right of the message box, and a score card over him that is off until it is asked for.
-// It asks no model anything. What he does for each activity is picked in choose.ts; on five of the themes he wears a costume
+// It asks no model anything. What he does for each activity is picked in choose.ts; on six of the themes he wears a costume
 // and has doings of his own there (outfits.ts).
 
 const parts = atom({ plugin: 'sidekick', key: 'parts' } as const, { claude: true, score: false } as SideParts)
@@ -32,6 +32,7 @@ const letters = atom({ plugin: 'inbox', key: 'items' } as const, [] as { label: 
 const deckTheme = atom({ plugin: 'on-deck', key: 'themeNow' } as const, '')
 const bandScene = atom({ plugin: 'on-deck-band', key: 'scene' } as const, '')
 const rain = atom({ plugin: 'on-deck', key: 'rain' } as const, { ink: 'green' } as { ink: string })
+const boyPrefs = atom({ plugin: 'on-deck', key: 'boyPrefs' } as const, { color: 'green', style: 'glass' } as { color: string; style: string })
 
 const DONE_MS = 25_000 // how long he is glad that a turn is done
 const CHEER_MS = 40_000
@@ -150,7 +151,7 @@ const GAME: ScoreGame = {
 const COLORS: Scores['colors'] = { a: ['3f7f5a', 'ffffff'], b: ['7a4fc0', 'ffffff'] }
 
 const WORDS = { claude: ['claude', 'pal'], score: ['score', 'scores', 'game'] } as const
-const HELP = '/sidekick on or off for the little Claude (off hides the card too); /sidekick score on adds a score card, score off takes it away; /sidekick try followed by a word shows a sample: game; all, themes, vegas, stadium, rain, frozen or googie for one after the other; stop; or one of ' + EVERY.join(', ') + '.'
+const HELP = '/sidekick on or off for the little Claude (off hides the card too); /sidekick score on adds a score card, score off takes it away; /sidekick try followed by a word shows a sample: game; all, themes, vegas, stadium, rain, frozen, googie, reef or claudeboy for one after the other; stop; or one of ' + EVERY.join(', ') + '.'
 
 export const register: Register = on => {
   on('session.start', async ($, e, next) => {
@@ -266,7 +267,8 @@ export const register: Register = on => {
     const isTrying = EVERY.includes(trying)
     const doing = isTrying ? trying : picked.id
     const many = isTrying ? (poolOf('crew', '').includes(trying) ? 3 : 2) : activity === 'wave' ? mood.waits : activity === 'crew' ? crew : 0
-    const act = pictureOf(doing, { scene, rain: (await read($, rain))?.ink ?? 'green', count: many, ...(mood.cheer === '' ? {} : { color: mood.cheer }) })
+    const boy = await read($, boyPrefs)
+    const act = pictureOf(doing, { scene, rain: (await read($, rain))?.ink ?? 'green', boy: boy?.color ?? 'green', isCased: boy?.style === 'case', count: many, ...(mood.cheer === '' ? {} : { color: mood.cheer }) })
 
     // the card: 15 wide, 17 where there is more room, none where there is less than 13
     const wide = Math.min(17, side)

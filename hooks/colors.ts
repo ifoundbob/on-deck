@@ -307,3 +307,21 @@ export const { theme: REEF_COLORS, problems: REEF_PROBLEMS } = makeColors({
   only: 'dark',
   dark: { gray: { anchors: { 'surface-0': '#071a28', 'surface-1': '#0b2434', 'surface-2': '#102e41', 'surface-3': '#163a50', 'text-primary': '#eef8fb', 'text-secondary': '#c6dee8', 'text-muted': '#9dbfcd' } } },
 })
+
+// Claude-Boy: the app in each of the five phosphors. In red the errors lean yellow, so the two reds stay apart.
+const phosphor = (label: string, accent: string, danger: string, pro: string, s: readonly [string, string, string, string], t: readonly [string, string, string]) =>
+  makeColors({
+    label: `Claude-Boy, ${label}`,
+    only: 'dark',
+    roles: { accent, danger, success: '#7fe0b0', warning: '#e0b23a', pro },
+    dark: { gray: { anchors: { 'surface-0': s[0], 'surface-1': s[1], 'surface-2': s[2], 'surface-3': s[3], 'text-primary': t[0], 'text-secondary': t[1], 'text-muted': t[2] } } },
+  })
+const [boyGreen, boyAmber, boyBlue, boyWhite, boyRed] = [
+  phosphor('green', '#3e9e45', '#ff7a5a', '#9bbd8c', ['#061007', '#0b160b', '#0e1c0f', '#142314'], ['#e7f8db', '#bfd8ba', '#98b292']),
+  phosphor('amber', '#c98a1e', '#ff6a5a', '#b89cff', ['#100b06', '#171109', '#1d160e', '#241c12'], ['#faf1e4', '#dccfbd', '#baa891']),
+  phosphor('ice blue', '#339dc2', '#ff6a5a', '#b89cff', ['#060d15', '#0b131d', '#0e1826', '#121e2f'], ['#e6f3f9', '#baccdb', '#95aaba']),
+  phosphor('paper white', '#7ea188', '#ff6a5a', '#b89cff', ['#0b0e0d', '#121513', '#171a18', '#1c201d'], ['#eff2ed', '#ccd3cc', '#a2aea5']),
+  phosphor('red', '#d2483a', '#ffa23a', '#b89cff', ['#100706', '#160b09', '#1c0f0c', '#23130f'], ['#fbece7', '#e2c9c2', '#c0a098']),
+]
+export const CLAUDEBOY_COLORS = { green: boyGreen.theme, amber: boyAmber.theme, blue: boyBlue.theme, white: boyWhite.theme, red: boyRed.theme }
+export const CLAUDEBOY_PROBLEMS = [boyGreen, boyAmber, boyBlue, boyWhite, boyRed].flatMap(one => one.problems)

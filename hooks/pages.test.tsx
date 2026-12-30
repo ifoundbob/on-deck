@@ -252,12 +252,12 @@ test('without the Stadium plugin its tile is not there', async ($, on) => {
   await ui.unmount()
 })
 
-const KITS = [['stadium', 'stadium'], ['stadium', 'stadium-hoops'], ['stadium', 'stadium-rink'], ['stadium', 'stadium-pitch'], ['stadium', 'stadium-rugby'], ['vegas', 'vegas-night'], ['googie', 'googie'], ['frozen', 'frozen'], ['code-rain', 'code-rain'], ['code-rain', 'code-rain-pink']] as const
+const KITS = [['stadium', 'stadium'], ['stadium', 'stadium-hoops'], ['stadium', 'stadium-rink'], ['stadium', 'stadium-pitch'], ['stadium', 'stadium-rugby'], ['vegas', 'vegas-night'], ['googie', 'googie'], ['frozen', 'frozen'], ['reef', 'reef'], ['code-rain', 'code-rain'], ['code-rain', 'code-rain-pink']] as const
 const isWhole = (svg: string): boolean => svg.startsWith('<svg ') && svg.endsWith('</svg>') && !/undefined|NaN/.test(svg) && svg.length < 131072
 
 test('some themes stage the pages in their own style; every other one keeps the plain scenes', () => {
   for (const [id, key] of KITS) expect(kitOf(id, key)?.key).toBe(id === 'vegas' ? 'vegas' : key)
-  for (const id of ['', 'patisserie', 'deckamp', 'reef', 'paper', 'antfarm', 'borealis']) expect(kitOf(id, id)).toBeUndefined()
+  for (const id of ['', 'patisserie', 'deckamp', 'paper', 'antfarm', 'borealis']) expect(kitOf(id, id)).toBeUndefined()
   expect(setsOf(undefined).wordScene === plain.wordScene).toBe(true)
 })
 

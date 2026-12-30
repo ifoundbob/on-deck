@@ -8,6 +8,8 @@ A band above the message box that matches the theme behind the chat. It's a comp
 - **Vegas:** no snow. The band follows the hour: the desert by day, cruising the Strip at dusk, Fremont Street at night. If you hold Vegas at an hour with `/vegas day|dusk|night`, the band follows that hour too.
 - **Pâtisserie:** no snow. The band is the bakery's conveyor belt of pink treats, faster while Claude works, with a service bell that rings when it is your turn and sprinkles after a long job. It follows `/patisserie clock|day|night`, and `/patisserie belt off` takes it away.
 - **Pressed Paper:** a strip of the same paper in your ink and shade, with light passing along it, leaves while Claude works and petals on a win. `/paper strip off` takes it away.
+- **Claude-Boy:** a strip of the instrument's own glass in your light and frame, with how things stand on the left, the pulse in the middle, and on the right a clock that counts the turn and then says how long it took.
+- **Reef Tank:** the floor of the tank, with coral, weed, a pair of clownfish at their anemone and whoever swims by. It follows the tank behind the chat: more bubbles while Claude works, faster fish when they are fed, and its night.
 - **Other plugins' themes:** no band; it stays out of the way.
 
 | Command | What it does |

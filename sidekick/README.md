@@ -27,7 +27,7 @@ For each of these he has a few doings, and one is picked each time. The word is 
 | Your team scored | `cheer`, `banner` |
 
 ## Dressed for the theme
-On five of the Deck's themes he wears a costume in everything above, and has doings of his own there. They turn up about half the time.
+On seven of the Deck's themes he wears a costume in everything above, and has doings of his own there. They turn up about half the time.
 
 | Theme | Wears | Doings of its own |
 |---|---|---|
@@ -36,6 +36,8 @@ On five of the Deck's themes he wears a costume in everything above, and has doi
 | Code Rain | shades, long coat, in the rain's color | `code`, `dodge`, `pills`, `fly` |
 | Frozen Lake | wool hat, scarf | `fishing`, `skate`, `snowman`, `snowball` |
 | Googie Signs | carhop's cap, bow tie | `carhop`, `milkshake`, `saucer`, `jetpack` |
+| Reef Tank | white diving suit, clear dome | `bubbles`, `treasure`, `swim`, `school` |
+| Claude-Boy | goggles, wrist instrument, all in the light you picked; in his own colors by the metal case | `wrist`, `meter`, `robot`, `flare`, `camp` |
 
 ## What he takes from the other plugins
 Everything works without them; each adds something.
@@ -50,12 +52,12 @@ Everything works without them; each adds something.
 A side narrower than 13 columns has no card; under about 10 he goes too.
 
 ## Command
-`/sidekick on | off` for him (off hides the card too), `/sidekick score on | off`. `/sidekick try` with a word from the tables above, or `game`, shows a sample for 45 seconds. `/sidekick try vegas` (or `stadium`, `rain`, `frozen`, `googie`) goes through that theme's own, `try themes` through all five, `try all` through everything, 4 seconds each; `/sidekick try stop` ends it.
+`/sidekick on | off` for him (off hides the card too), `/sidekick score on | off`. `/sidekick try` with a word from the tables above, or `game`, shows a sample for 45 seconds. `/sidekick try vegas` (or `stadium`, `rain`, `frozen`, `googie`, `reef`, `claudeboy`) goes through that theme's own, `try themes` through all seven, `try all` through everything, 4 seconds each; `/sidekick try stop` ends it.
 
 ## What it looks at
 A `tool.call` hook reads the name of the tool in use, on the main thread only, and keeps one word for what kind of work it is. What the tool was given is never looked at, and the call goes on first, as it came.
 
 ## Files
-`hooks/register.tsx` puts it on screen. `hooks/choose.ts` picks what he does: the pick is kept in `$.state` and the next one follows from it, so the same state always gives the same picture. `hooks/pal.ts` has his body and his first six poses, `hooks/moods.ts` the rest of what he does everywhere, `hooks/outfits.ts` the costumes and doings of the five themes. `hooks/scores.ts` reads the scores, `hooks/cards.ts` lays out the card, `hooks/blocks.ts` has the shared pieces, and `hooks/flip.tsx` turns the frames.
+`hooks/register.tsx` puts it on screen. `hooks/choose.ts` picks what he does: the pick is kept in `$.state` and the next one follows from it, so the same state always gives the same picture. `hooks/pal.ts` has his body and his first six poses, `hooks/moods.ts` the rest of what he does everywhere, `hooks/outfits.ts` the costumes and doings of the seven themes (`hooks/claudeboy.ts` has the Claude-Boy's). `hooks/scores.ts` reads the scores, `hooks/cards.ts` lays out the card, `hooks/blocks.ts` has the shared pieces, and `hooks/flip.tsx` turns the frames.
 
 To add a doing, put it in `MOODS` in `moods.ts` (or in a theme in `outfits.ts`): the activities it is for, how many beats of 240 ms a frame stays (two at least), and up to six frames of rectangles on the grid of 28 by 23. Its word works in `/sidekick try` by itself, and the tests check that it stays inside the picture.
